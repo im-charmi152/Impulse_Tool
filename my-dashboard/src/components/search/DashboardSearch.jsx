@@ -1,12 +1,17 @@
 import { useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
-import { countryAllowed, displayName, environmentChoices, readSession } from "../../auth/accessSession";
+import { countryAllowed, environmentChoices, readSession } from "../../auth/accessSession";
+import RecentSearches from "./RecentSearches";
+import {
+  clearRecentSearches,
+  getRecentSearches,
+  saveRecentSearch,
+} from "./recentSearchStorage";
 
 import {
   Search,
   Globe2,
   FileText,
-  Clock3,
   Sparkles,
   ChevronDown,
   Check,
@@ -14,11 +19,9 @@ import {
   Server,
 } from "lucide-react";
 
-const RECENT_SEARCH_KEY = "impulse_recent_searches";
-
 const DEFAULT_ENVIRONMENT = " ";
 
-const COUNTRY_CODES = [
+export const COUNTRY_CODES = [
   "AE",
   "AR",
   "AT",
@@ -154,73 +157,16 @@ function getCountryName(code) {
    RECENT SEARCHES
    ========================================================= */
 
-function getRecentSearches() {
-  try {
-    const saved = localStorage.getItem(
-      RECENT_SEARCH_KEY
-    );
-
-    return saved ? JSON.parse(saved) : [];
-  } catch {
-    return [];
-  }
-}
-
-
-function saveRecentSearch(searchItem) {
-  try {
-    const existing = getRecentSearches();
-
-    // Remove duplicate
-    const filtered = existing.filter(
-      (item) =>
-        !(
-          item.poNumber === searchItem.poNumber &&
-          item.countryCode === searchItem.countryCode &&
-          (item.environment || DEFAULT_ENVIRONMENT) ===
-            searchItem.environment
-        )
-    );
-
-    const updated = [
-      {
-        ...searchItem,
-        timestamp: new Date().toISOString(),
-      },
-      ...filtered,
-    ].slice(0, 8);
-
-    localStorage.setItem(
-      RECENT_SEARCH_KEY,
-      JSON.stringify(updated)
-    );
-
-    return updated;
-  } catch {
-    return [];
-  }
-}
-
-function clearRecentSearches() {
-  try {
-    localStorage.removeItem(
-      RECENT_SEARCH_KEY
-    );
-  } catch {
-    // Ignore storage failures so the UI stays responsive.
-  }
-}
-
-
 /* =========================================================
    COUNTRY DROPDOWN
    ========================================================= */
 
-function CountryDropdown({
+export function CountryDropdown({
   value,
   onChange,
   options,
   lockedCodes = [],
+  id = "dashboard-environment",
 }) {
   const [open, setOpen] = useState(false);
   const [searchValue, setSearchValue] = useState("");
@@ -383,7 +329,7 @@ function CountryDropdown({
 
       <button
         type="button"
-        id="dashboard-environment"
+        id={id}
         className={`dashboard-country-trigger ${
           open ? "is-open" : ""
         }`}
@@ -559,10 +505,11 @@ function CountryDropdown({
    ENVIRONMENT DROPDOWN
    ========================================================= */
 
-function EnvironmentDropdown({
+export function EnvironmentDropdown({
   value,
   onChange,
   options,
+  id = "dashboard-environment",
 }) {
   const [open, setOpen] = useState(false);
   const [lockPop, setLockPop] = useState(null);
@@ -677,6 +624,7 @@ function EnvironmentDropdown({
     >
       <button
         type="button"
+        id={id}
         className={`dashboard-country-trigger ${
           open ? "is-open" : ""
         }`}
@@ -858,8 +806,7 @@ export default function DashboardSearch({
       environment,
     };
 
-    const updated =
-      saveRecentSearch(searchData);
+    const updated = saveRecentSearch(searchData);
 
     setRecentSearches(updated);
 
@@ -913,9 +860,6 @@ export default function DashboardSearch({
     setRecentSearches([]);
   };
 
-  const greetingName = displayName(readSession());
-
-
   return (
     <section className="dashboard-search-area">
 
@@ -966,11 +910,7 @@ export default function DashboardSearch({
 
           <div>
 
-            <h2>
-            {greetingName
-              ? `Hey Good day, ${greetingName}! Let's analyze, diagnose, and resolve.`
-              : "Hey Good day! Let's analyze, diagnose, and resolve."}
-            </h2>
+            <h2>Customer PO Search</h2>
 
             <p>
               Search by Customer PO Number, Company Code and Environment
@@ -1085,24 +1025,14 @@ export default function DashboardSearch({
             type="submit"
             disabled={!canSearch}
             className="dashboard-search-button"
+            aria-label={loading ? "Searching orders" : "Search order"}
+            title={loading ? "Searching orders" : "Search order"}
           >
 
             {loading ? (
-              <>
-                <span className="search-spinner" />
-
-                <span>
-                  Investigating...
-                </span>
-              </>
+              <span className="search-spinner" />
             ) : (
-              <>
-                <span>
-                  Search Order
-                </span>
-
-                <Search size={15} />
-              </>
+              <Search size={15} />
             )}
 
           </button>
@@ -1114,74 +1044,11 @@ export default function DashboardSearch({
             RECENT SEARCHES
             ================================================= */}
 
-        <div className="dashboard-recent">
-
-          <div className="dashboard-recent-header">
-
-            <div className="dashboard-recent-label">
-
-              <Clock3 size={14} />
-
-              <span>
-                Recent Searches
-              </span>
-
-            </div>
-
-            <button
-              type="button"
-              className="dashboard-recent-clear"
-              onClick={handleClearRecentSearches}
-              disabled={recentSearches.length === 0}
-            >
-              Clear Search
-            </button>
-
-          </div>
-
-
-          <div className="dashboard-recent-list">
-
-            {
-
-              recentSearches
-                .slice(0, 5)
-                .map((item, index) => (
-
-                  <button
-                    key={`${item.poNumber}-${item.countryCode}-${item.environment || DEFAULT_ENVIRONMENT}-${index}`}
-                    type="button"
-                    className="dashboard-recent-chip"
-                    onClick={() =>
-                      handleRecentSearch(
-                        item
-                      )
-                    }
-                  >
-
-                    <Search size={11} />
-
-                    <span>
-                      {item.poNumber}
-                    </span>
-
-                    <span className="dashboard-recent-country">
-                      {item.countryCode}
-                    </span>
-
-                    <span className="dashboard-recent-country">
-                      {item.environment || DEFAULT_ENVIRONMENT}
-                    </span>
-
-                  </button>
-
-                ))
-
-            }
-
-          </div>
-
-        </div>
+        <RecentSearches
+          items={recentSearches}
+          onSelect={handleRecentSearch}
+          onClear={handleClearRecentSearches}
+        />
 
       </div>
 

@@ -15,6 +15,7 @@ import {
 export { findAccessUser } from "../services/accessApi";
 
 const SESSION_KEY = "radius_access_session";
+export const WELCOME_TOAST_KEY = "radius_welcome_pending";
 const REGISTRY_KEY = "radius_registered_users";
 
 export const DEMO_ACCOUNTS = {
