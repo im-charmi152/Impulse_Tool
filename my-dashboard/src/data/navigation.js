@@ -1,31 +1,34 @@
 import {
-  LayoutDashboard,
   Search,
-  ShoppingCart,
-  ArrowLeftRight,
-  Activity,
-  ListOrdered,
-  FileText,
-  BarChart2,
-  AlertTriangle,
-  Settings,
+  Database,
   Wrench,
+  ChartNoAxesColumnIncreasing,
 } from "lucide-react";
-import { ChartNoAxesColumnIncreasing } from "lucide-react";
 
 export const NAV_ITEMS = [
-  // { icon: LayoutDashboard, label: "Dashboard", id: "dashboard" },
-  { icon: Search, label: "Search", id: "search", active: true },
+  {
+    id: "search-order",
+    label: "Search Order",
+    icon: Search,
+    children: [
+      { id: "sales-order", label: "Sales Order" },
+      { id: "customer-po", label: "Customer PO Number" },
+      { id: "purchase-order", label: "Purchase Order" },
+      { id: "by-customer", label: "By Customer" },
+    ],
+  },
+  {
+    id: "master-data",
+    label: "Master Data",
+    icon: Database,
+    children: [
+      { id: "customer", label: "Customer" },
+      { id: "vendor", label: "Vendor" },
+      { id: "inventory", label: "Inventory" },
+    ],
+  },
+  { icon: Wrench, label: "TBX Setups", id: "tbx" },
   { icon: ChartNoAxesColumnIncreasing, label: "Usage Analytics", id: "analytics" },
-  // { icon: ShoppingCart, label: "Orders", id: "orders" },
-  // { icon: ArrowLeftRight, label: "Transactions", id: "transactions" },
-  // { icon: Activity, label: "Monitoring", id: "monitoring", expandable: true },
-  // { icon: ListOrdered, label: "Queues", id: "queues" },
-  // { icon: FileText, label: "Logs", id: "logs" },
-  // { icon: BarChart2, label: "Reports", id: "reports" },
-  // { icon: AlertTriangle, label: "Alerts", id: "alerts" },
-  // { icon: Settings, label: "Configuration", id: "config", expandable: true },
-  // { icon: Wrench, label: "Setup", id: "setup", expandable: true },
 ];
 
 // Fields exposed on the search screen, per "Front-End Web Portal > Features".

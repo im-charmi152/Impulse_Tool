@@ -8,15 +8,23 @@ import {
   Terminal,
   ToggleRight,
   Download,
+  Sparkles,
 } from "lucide-react";
 
 import Header from "./components/layout/Header";
 import Sidebar from "./components/layout/Sidebar";
 import AccountSpace from "./pages/AccountSpace";
+import RadiusWatermark from "./components/common/RadiusWatermark";
 
 import DashboardSearch from "./components/search/DashboardSearch";
+import CustomerSearchPage from "./pages/CustomerSearchPage";
+import VendorSearchPage from "./pages/VendorSearchPage";
+import SalesOrderSearchPage from "./pages/SalesOrderSearchPage";
+import PurchaseOrderSearchPage from "./pages/PurchaseOrderSearchPage";
+import ByCustomerSearchPage from "./pages/ByCustomerSearchPage";
+import InventoryPage from "./pages/InventoryPage";
+import TbxSetupsPage from "./pages/TbxSetupsPage";
 import "./components/search/DashboardSearch.css";
-import radiusWatermark from "./assets/RADIUS_Watermark.png";
 
 import OrderSummaryBanner from "./components/order/OrderSummaryBanner";
 import OrderHeaderDetails from "./components/order/header/OrderHeaderDetails";
@@ -38,6 +46,7 @@ import {
 } from "./components/common/StatusStates";
 
 import { useOrderSearch } from "./hooks/useOrderSearch";
+import { displayName, readSession, WELCOME_TOAST_KEY } from "./auth/accessSession";
 import AnalyticsDashboard from "./components/analytics/AnalyticsDashboard";
 import {
   trackTabView,
@@ -112,14 +121,56 @@ const TAB_ANALYTICS_IDS = {
 // ============================================================
 
 function pageFromHash() {
-  return (window.location.hash || "").startsWith("#/account") ? "account" : "";
+  const hash = (window.location.hash || "").split("?")[0].replace(/\/+$/, "") || "#/";
+  const routes = {
+    "#/account": "account",
+    "#/app": "customer-po",
+    "#/app/search/sales-order": "sales-order",
+    "#/app/search/customer-po": "customer-po",
+    "#/app/search/purchase-order": "purchase-order",
+    "#/app/search/by-customer": "by-customer",
+    "#/app/customer": "customer",
+    "#/app/master-data/customer": "customer",
+    "#/app/vendor": "vendor",
+    "#/app/master-data/vendor": "vendor",
+    "#/app/master-data/inventory": "inventory",
+    "#/app/tbx": "tbx",
+    "#/app/analytics": "analytics",
+  };
+  return routes[hash] || (hash.startsWith("#/app/") ? "customer-po" : "");
 }
 
 export default function Dashboard() {
   const [sidebarCollapsed, setSidebarCollapsed] = useState(true);
   const [mobileOpen, setMobileOpen] = useState(false);
   const [searchResetKey, setSearchResetKey] = useState(0);
-  const [activePage, setActivePage] = useState(() => pageFromHash() || "search");
+  const [activePage, setActivePage] = useState(() => pageFromHash() || "customer-po");
+  const [welcomeToast, setWelcomeToast] = useState(false);
+  const [welcomeToastLeaving, setWelcomeToastLeaving] = useState(true);
+  const welcomeToastHandledRef = useRef(false);
+  const greetingName = displayName(readSession());
+
+  useEffect(() => {
+    if (welcomeToastHandledRef.current) return;
+    welcomeToastHandledRef.current = true;
+
+    if (sessionStorage.getItem(WELCOME_TOAST_KEY) !== "true") return;
+    sessionStorage.removeItem(WELCOME_TOAST_KEY);
+    setWelcomeToast(true);
+  }, []);
+
+  useEffect(() => {
+    if (!welcomeToast) return undefined;
+
+    const enterFrame = window.requestAnimationFrame(() => setWelcomeToastLeaving(false));
+    const fadeTimer = window.setTimeout(() => setWelcomeToastLeaving(true), 4200);
+    const removeTimer = window.setTimeout(() => setWelcomeToast(false), 4550);
+    return () => {
+      window.cancelAnimationFrame(enterFrame);
+      window.clearTimeout(fadeTimer);
+      window.clearTimeout(removeTimer);
+    };
+  }, [welcomeToast]);
 
   useEffect(() => {
     const syncPage = () => {
@@ -129,7 +180,7 @@ export default function Dashboard() {
         return;
       }
       if ((window.location.hash || "").startsWith("#/app")) {
-        setActivePage((current) => (current === "account" ? "search" : current));
+        setActivePage("customer-po");
       }
     };
     window.addEventListener("hashchange", syncPage);
@@ -140,8 +191,19 @@ export default function Dashboard() {
     setActivePage(id);
     if (id === "account") {
       window.location.hash = "#/account";
-    } else if ((window.location.hash || "").startsWith("#/account")) {
-      window.location.hash = "#/app";
+    } else {
+      const routes = {
+        "sales-order": "#/app/search/sales-order",
+        "customer-po": "#/app/search/customer-po",
+        "purchase-order": "#/app/search/purchase-order",
+        "by-customer": "#/app/search/by-customer",
+        customer: "#/app/master-data/customer",
+        vendor: "#/app/master-data/vendor",
+        inventory: "#/app/master-data/inventory",
+        tbx: "#/app/tbx",
+        analytics: "#/app/analytics",
+      };
+      if (routes[id]) window.location.hash = routes[id];
     }
   }
 
@@ -151,7 +213,7 @@ export default function Dashboard() {
   const { data, status, error, search, reset } = useOrderSearch();
 
   const handleLogoClick = () => {
-    navigate("search");
+    navigate("customer-po");
     setActiveTab("order");
     setMobileOpen(false);
     reset();
@@ -351,6 +413,21 @@ export default function Dashboard() {
         onLogoClick={handleLogoClick}
       />
 
+      {welcomeToast && (
+        <div
+          role="status"
+          aria-live="polite"
+          className={`pointer-events-none fixed right-4 top-[4.5rem] z-[60] flex max-w-[calc(100vw-2rem)] items-start gap-3 rounded-xl border border-[#D6E4F7] bg-white/95 px-4 py-3 text-sm text-[#172554] shadow-lg backdrop-blur transition-all duration-300 ease-out ${welcomeToastLeaving ? "translate-y-1 opacity-0" : "translate-y-0 opacity-100"}`}
+        >
+          <Sparkles size={17} className="mt-0.5 shrink-0 text-[#0F6CBD]" />
+          <span>
+            {greetingName
+              ? `Hey Good day, ${greetingName}! Let's analyze, diagnose, and resolve.`
+              : "Hey Good day! Let's analyze, diagnose, and resolve."}
+          </span>
+        </div>
+      )}
+
       {/* ========================================================
           SIDEBAR
       ======================================================== */}
@@ -373,7 +450,21 @@ export default function Dashboard() {
           sidebarCollapsed ? "md:ml-[60px]" : "md:ml-[200px]"
         }`}
       >
-        {activePage === "analytics" ? (
+        {activePage === "customer" ? (
+          <CustomerSearchPage />
+        ) : activePage === "vendor" ? (
+          <VendorSearchPage />
+        ) : activePage === "sales-order" ? (
+          <SalesOrderSearchPage />
+        ) : activePage === "purchase-order" ? (
+          <PurchaseOrderSearchPage />
+        ) : activePage === "by-customer" ? (
+          <ByCustomerSearchPage />
+        ) : activePage === "inventory" ? (
+          <InventoryPage />
+        ) : activePage === "tbx" ? (
+          <TbxSetupsPage />
+        ) : activePage === "analytics" ? (
           <AnalyticsDashboard />
         ) : activePage === "account" ? (
           <AccountSpace />
@@ -394,19 +485,7 @@ export default function Dashboard() {
           ====================================================== */}
 
           {status === "idle" && (
-              <div
-    className="pointer-events-none relative -mt-20 h-[420px] overflow-visible"
-    aria-hidden="true"
-  >
-    <img
-      src={radiusWatermark}
-      alt=""
-      className="absolute left-1/2 top-1/2
-                 -translate-x-1/2 -translate-y-1/2
-                 w-[600px] h-[600px]
-                 object-contain opacity-50"
-    />
-  </div>
+            <RadiusWatermark />
           )}
 
           {/* ======================================================

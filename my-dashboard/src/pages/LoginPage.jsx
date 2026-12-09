@@ -28,6 +28,7 @@ import {
   saveSession,
   submitApprovalRequest,
   submitPasswordReset,
+  WELCOME_TOAST_KEY,
 } from "../auth/accessSession";
 import "../components/search/DashboardSearch.css";
 import "./LoginPage.css";
@@ -57,6 +58,7 @@ export default function LoginPage() {
 
   function enter(nextSession) {
     saveSession(nextSession);
+    sessionStorage.setItem(WELCOME_TOAST_KEY, "true");
     window.location.hash = "#/app";
   }
 
