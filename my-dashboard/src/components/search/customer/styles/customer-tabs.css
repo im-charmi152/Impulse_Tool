@@ -1,0 +1,119 @@
+/* =========================================================
+   CUSTOMER TAB BAR
+   Matches the Customer PO order-details tabs:
+   primary #0F6CBD, heading #0033A0, muted #64748B, border #E2E8F0.
+   ========================================================= */
+
+.cdt-bar {
+  display: flex;
+  flex-wrap: nowrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 0 12px 0 8px;
+  background: #ffffff;
+  border: 1px solid #e2e8f0;
+  border-radius: 12px;
+  box-shadow: 0 1px 3px rgba(15, 23, 42, 0.06);
+  color: #0033a0;
+}
+
+.cdt-tabs {
+  display: flex;
+  flex: 1 1 auto;
+  flex-wrap: nowrap;
+  align-items: stretch;
+  min-width: 0;
+  overflow-x: auto;
+  overflow-y: hidden;
+  scrollbar-width: none;
+  -ms-overflow-style: none;
+}
+
+.cdt-tabs::-webkit-scrollbar {
+  display: none;
+}
+
+.cdt-tab {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  flex-shrink: 0;
+  padding: 12px 10px 10px;
+  border: none;
+  border-bottom: 2px solid transparent;
+  background: transparent;
+  font-size: 12.5px;
+  font-weight: 500;
+  color: #64748b;
+  white-space: nowrap;
+  cursor: pointer;
+  transition: color 0.15s ease, background 0.15s ease, border-color 0.15s ease;
+}
+
+.cdt-tab:hover {
+  color: #0f172a;
+}
+
+.cdt-tab:focus-visible,
+.cdt-export:focus-visible {
+  outline: 2px solid #60a5fa;
+  outline-offset: -2px;
+}
+
+.cdt-tab-active {
+  color: #0f6cbd;
+  background: #eff6ff;
+  border-bottom-color: #0f6cbd;
+}
+
+.cdt-tab-active:hover {
+  color: #0f6cbd;
+}
+
+.cdt-count {
+  min-width: 22px;
+  padding: 1px 7px;
+  border-radius: 999px;
+  background: #f1f5f9;
+  color: #64748b;
+  font-size: 10.5px;
+  font-weight: 600;
+  text-align: center;
+}
+
+.cdt-tab-active .cdt-count {
+  background: #dbeafe;
+  color: #0f6cbd;
+}
+
+.cdt-export {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  flex-shrink: 0;
+  white-space: nowrap;
+  padding: 8px 12px;
+  border: none;
+  border-radius: 8px;
+  background: transparent;
+  color: #0f6cbd;
+  font-size: 12.5px;
+  font-weight: 500;
+  cursor: pointer;
+}
+
+.cdt-export:hover {
+  background: #eff6ff;
+}
+
+@media (max-width: 600px) {
+  .cdt-bar {
+    padding: 0 6px;
+  }
+
+  .cdt-tab {
+    padding: 10px 6px 8px;
+    font-size: 12px;
+  }
+}

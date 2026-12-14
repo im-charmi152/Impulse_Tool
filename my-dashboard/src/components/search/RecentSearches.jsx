@@ -9,6 +9,7 @@ function recentSearchParts(item) {
     item.countryCode,
     item.companyCode,
     item.customerNumber,
+    item.branch,
     item.branchCompanyCode,
     item.environment,
   ].filter((value) => String(value || "").trim());
