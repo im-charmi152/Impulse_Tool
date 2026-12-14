@@ -1,8 +1,9 @@
 import { useState } from "react";
-import { FileText, Search, Sparkles } from "lucide-react";
+import { Building2, FileText, Search, Sparkles } from "lucide-react";
 import { countryAllowed, environmentChoices, readSession } from "../../auth/accessSession";
 import RadiusWatermark from "../common/RadiusWatermark";
 import { COUNTRY_CODES, CountryDropdown, EnvironmentDropdown } from "./DashboardSearch";
+import CustomerDetails from "./customer/CustomerDetails";
 import RecentSearches from "./RecentSearches";
 import {
   clearRecentSearches,
@@ -33,8 +34,16 @@ export default function EntitySearchDashboard({ entity }) {
   const recentSearchKey = isInventory
     ? "impulse_inventory_recent_searches"
     : `impulse_${entity}_recent_searches`;
-  const recentIdentityFields = [primaryKey, secondaryKey, "environment"];
+  const includeBranch = entityKey === "customer";
+  const branchKey = "branch";
+  const recentIdentityFields = [
+    primaryKey,
+    ...(includeBranch ? [branchKey] : []),
+    secondaryKey,
+    "environment",
+  ];
   const [primaryValue, setPrimaryValue] = useState("");
+  const [branchValue, setBranchValue] = useState("");
   const [secondaryValue, setSecondaryValue] = useState("");
   const [environment, setEnvironment] = useState(() => initialEnvironment(session));
   const lockedCodes = environment === "Prod"
@@ -44,6 +53,7 @@ export default function EntitySearchDashboard({ entity }) {
     getRecentSearches(recentSearchKey),
   );
   const [searchAttempted, setSearchAttempted] = useState(false);
+  const [submittedSearch, setSubmittedSearch] = useState(null);
   const canSearch = Boolean(
     primaryValue.trim() && secondaryValue.trim() && environment,
   );
@@ -54,6 +64,7 @@ export default function EntitySearchDashboard({ entity }) {
 
     const searchData = {
       [primaryKey]: primaryValue.trim(),
+      ...(includeBranch ? { [branchKey]: branchValue.trim() } : {}),
       [secondaryKey]: secondaryValue.trim(),
       environment,
     };
@@ -61,6 +72,12 @@ export default function EntitySearchDashboard({ entity }) {
     setRecentSearches(
       saveRecentSearch(searchData, recentSearchKey, recentIdentityFields),
     );
+    setSubmittedSearch({
+      customerNumber: primaryValue.trim(),
+      branch: branchValue.trim(),
+      companyCode: secondaryValue.trim(),
+      environment,
+    });
     setSearchAttempted(true);
   }
 
@@ -74,11 +91,19 @@ export default function EntitySearchDashboard({ entity }) {
       : environment;
 
     setPrimaryValue(item[primaryKey] || "");
+    setBranchValue(item[branchKey] || "");
     const recentCode = item[secondaryKey] || "";
-    setSecondaryValue(
-      countryAllowed(session, selectedEnvironment, recentCode) ? recentCode : "",
-    );
+    const restoredCode = countryAllowed(session, selectedEnvironment, recentCode)
+      ? recentCode
+      : "";
+    setSecondaryValue(restoredCode);
     setEnvironment(selectedEnvironment);
+    setSubmittedSearch({
+      customerNumber: item[primaryKey] || "",
+      branch: item[branchKey] || "",
+      companyCode: restoredCode,
+      environment: selectedEnvironment,
+    });
     setSearchAttempted(true);
   }
 
@@ -108,13 +133,16 @@ export default function EntitySearchDashboard({ entity }) {
             <div className="dashboard-search-icon"><Sparkles size={17} /></div>
             <div>
               <h2>{title} Search</h2>
-              <p>Search by {primaryLabel.toLowerCase()}, {secondaryLabel.toLowerCase()}, and environment</p>
+              <p>
+                Search by {primaryLabel.toLowerCase()}
+                {includeBranch ? ", branch" : ""}, {secondaryLabel.toLowerCase()}, and environment
+              </p>
             </div>
           </div>
 
           <form
             onSubmit={handleSubmit}
-            className={`dashboard-search-form ${isInventory ? "dashboard-inventory-form" : ""}`}
+            className={`dashboard-search-form ${isInventory ? "dashboard-inventory-form" : ""} ${includeBranch ? "dashboard-entity-form" : ""}`}
           >
             <div className="dashboard-search-field">
               <label htmlFor={`${entityKey}-primary`}>{primaryLabel}</label>
@@ -131,6 +159,23 @@ export default function EntitySearchDashboard({ entity }) {
                 />
               </div>
             </div>
+
+            {includeBranch && (
+              <div className="dashboard-search-field">
+                <label htmlFor={`${entityKey}-branch`}>Branch</label>
+                <div className="dashboard-input">
+                  <Building2 size={15} />
+                  <input
+                    id={`${entityKey}-branch`}
+                    type="text"
+                    value={branchValue}
+                    onChange={(event) => setBranchValue(event.target.value)}
+                    placeholder="Enter branch"
+                    autoComplete="off"
+                  />
+                </div>
+              </div>
+            )}
 
             <div className="dashboard-search-field">
               <label htmlFor={`${entityKey}-secondary`}>{secondaryLabel}</label>
@@ -175,13 +220,17 @@ export default function EntitySearchDashboard({ entity }) {
             onClear={handleClearRecentSearches}
           />
 
-          {searchAttempted && (
+          {searchAttempted && !includeBranch && (
             <p className="mt-3 text-xs text-[#64748B]" role="status">
               {title} search results are unavailable until the backend endpoint is connected.
             </p>
           )}
         </div>
       </section>
+
+      {searchAttempted && includeBranch && submittedSearch && (
+        <CustomerDetails searchParams={submittedSearch} />
+      )}
 
       {!searchAttempted && <RadiusWatermark />}
     </div>
