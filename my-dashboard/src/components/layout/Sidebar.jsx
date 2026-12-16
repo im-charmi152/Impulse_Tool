@@ -12,12 +12,12 @@ function Sidebar({
   onNavigate = () => {},
 }) {
   const [openGroups, setOpenGroups] = useState(() => ({
-    "search-order": ["sales-order", "customer-po", "purchase-order", "by-customer"].includes(activeId),
+    "search-order": ["customer-po", "purchase-order", "by-customer"].includes(activeId),
     "master-data": ["customer", "vendor", "inventory"].includes(activeId),
   }));
 
   useEffect(() => {
-    if (["sales-order", "customer-po", "purchase-order", "by-customer"].includes(activeId)) {
+    if (["customer-po", "purchase-order", "by-customer"].includes(activeId)) {
       setOpenGroups((groups) => ({ ...groups, "search-order": true }));
     }
     if (["customer", "vendor", "inventory"].includes(activeId)) {

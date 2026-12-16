@@ -47,21 +47,21 @@ if errorlevel 1 (
   goto :open
 )
 
-echo Starting the API at http://10.24.169.28:7010/
+echo Starting the API at http://localhost:5298/
 if exist "%~dp0backend-dotnet\set-ods-secrets.bat" (
   echo Loading ODS passwords from backend-dotnet\set-ods-secrets.bat
-  start "Impulse API" /D "%~dp0backend-dotnet\ImpulseSupportTool_Repo" cmd /k "call ..\set-ods-secrets.bat && dotnet run --launch-profile http"
+  start "Impulse API" /D "%~dp0backend-dotnet\src\ImpulseSupportTool.Api" cmd /k "call ..\..\set-ods-secrets.bat && dotnet run --launch-profile http"
 ) else (
   echo backend-dotnet\set-ods-secrets.bat was not found. The API will start without setting passwords.
-  start "Impulse API" /D "%~dp0backend-dotnet\ImpulseSupportTool_Repo" cmd /k dotnet run --launch-profile http
+  start "Impulse API" /D "%~dp0backend-dotnet\src\ImpulseSupportTool.Api" cmd /k dotnet run --launch-profile http
 )
 
 :open
 timeout /t 3 /nobreak >nul
-start "" "http://10.24.169.28:7011/"
+start "" "http://192.168.29.235:5173/"
 echo.
-echo Dashboard: http://10.24.169.28:7011/
-echo API:       http://10.24.169.28:7011/swagger
+echo Dashboard: http://192.168.29.235:5173/
+echo API:       http://localhost:5298/swagger
 echo.
 echo Mock data is on when my-dashboard\.env.local has VITE_USE_MOCK_API=true.
 echo Set that value to false to call the API. The API also needs the ODS user-secret passwords.
