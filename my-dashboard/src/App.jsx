@@ -19,7 +19,6 @@ import RadiusWatermark from "./components/common/RadiusWatermark";
 import DashboardSearch from "./components/search/DashboardSearch";
 import CustomerSearchPage from "./pages/CustomerSearchPage";
 import VendorSearchPage from "./pages/VendorSearchPage";
-import SalesOrderSearchPage from "./pages/SalesOrderSearchPage";
 import PurchaseOrderSearchPage from "./pages/PurchaseOrderSearchPage";
 import ByCustomerSearchPage from "./pages/ByCustomerSearchPage";
 import InventoryPage from "./pages/InventoryPage";
@@ -125,7 +124,7 @@ function pageFromHash() {
   const routes = {
     "#/account": "account",
     "#/app": "customer-po",
-    "#/app/search/sales-order": "sales-order",
+    "#/app/search/sales-order": "customer-po",
     "#/app/search/customer-po": "customer-po",
     "#/app/search/purchase-order": "purchase-order",
     "#/app/search/by-customer": "by-customer",
@@ -193,7 +192,6 @@ export default function Dashboard() {
       window.location.hash = "#/account";
     } else {
       const routes = {
-        "sales-order": "#/app/search/sales-order",
         "customer-po": "#/app/search/customer-po",
         "purchase-order": "#/app/search/purchase-order",
         "by-customer": "#/app/search/by-customer",
@@ -454,8 +452,6 @@ export default function Dashboard() {
           <CustomerSearchPage />
         ) : activePage === "vendor" ? (
           <VendorSearchPage />
-        ) : activePage === "sales-order" ? (
-          <SalesOrderSearchPage />
         ) : activePage === "purchase-order" ? (
           <PurchaseOrderSearchPage />
         ) : activePage === "by-customer" ? (
@@ -475,9 +471,10 @@ export default function Dashboard() {
           ====================================================== */}
 
           <DashboardSearch
+            key={searchResetKey}
             onSearch={handleOrderSearch}
+            onReset={reset}
             loading={status === "loading"}
-            resetKey={searchResetKey}
           />
 
           {/* ======================================================

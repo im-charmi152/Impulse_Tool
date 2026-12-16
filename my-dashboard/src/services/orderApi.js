@@ -24,6 +24,8 @@ const toNullableString = (value) => {
 export const getOrderDetails = async (
   {
     poNumber,
+    orderNbr,
+    branchNbr,
     countryCode,
     environment,
     orderNumber,
@@ -41,7 +43,8 @@ export const getOrderDetails = async (
         poNumber: toNullableString(poNumber),
         countryCode: toNullableString(countryCode),
         environment: toNullableString(environment),
-        orderNumber: toNullableString(orderNumber),
+        orderNbr: toNullableString(orderNbr ?? orderNumber),
+        branchNbr: toNullableString(branchNbr),
         partnerId: toNullableString(partnerId),
         customerNumber: toNullableString(accountNumber),
         sku: toNullableString(sku),

@@ -1,6 +1,6 @@
 import SearchModulePage from "../components/search/SearchModulePage";
 
-export default function SalesOrderSearchPage() {
+export default function SalesOrderSearchPage({ onSearch, loading }) {
   return (
     <SearchModulePage
       title="Sales Order"
@@ -8,7 +8,11 @@ export default function SalesOrderSearchPage() {
       primaryPlaceholder="Enter sales order number"
       primaryKey="orderNumber"
       includeBranch
+      branchKey="branchNbr"
       recentSearchKey="radius_sales_order_recent_searches"
+      onSearch={onSearch}
+      loading={loading}
+      embedded
     />
   );
 }

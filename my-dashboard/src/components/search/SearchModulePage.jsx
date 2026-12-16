@@ -28,6 +28,9 @@ export default function SearchModulePage({
   branchKey = "branch",
   includeDateRange = false,
   recentSearchKey,
+  onSearch,
+  loading = false,
+  embedded = false,
 }) {
   const session = readSession();
   const environments = environmentChoices(session);
@@ -52,10 +55,14 @@ export default function SearchModulePage({
   );
   const [searchAttempted, setSearchAttempted] = useState(false);
   const canSearch = Boolean(
-    primaryValue.trim() && secondaryValue.trim() && environment,
+    primaryValue.trim() &&
+      (!includeBranch || branchValue.trim()) &&
+      secondaryValue.trim() &&
+      environment &&
+      !loading,
   );
 
-  function handleSubmit(event) {
+  async function handleSubmit(event) {
     event.preventDefault();
     if (!canSearch) return;
 
@@ -68,24 +75,52 @@ export default function SearchModulePage({
     };
     setRecentSearches(saveRecentSearch(searchData, recentSearchKey, identityFields));
     setSearchAttempted(true);
+
+    if (onSearch) {
+      await onSearch(searchData);
+    }
   }
 
-  function handleRecentSearch(item) {
+  async function handleRecentSearch(item) {
     const requestedEnvironment = item.environment || initialEnvironment(session);
     const isAvailable = environments.some(
       (choice) => choice.id === requestedEnvironment && !choice.disabled,
     );
     setPrimaryValue(item[primaryKey] || "");
-    setBranchValue(item[branchKey] || "");
+    const recentBranch = item[branchKey] || item.branch || "";
+    setBranchValue(recentBranch);
     setStartDate(item.startDate || "");
     setEndDate(item.endDate || "");
     const selectedEnvironment = isAvailable ? requestedEnvironment : environment;
     const recentCode = item[secondaryKey] || item.countryCode || "";
-    setSecondaryValue(
-      countryAllowed(session, selectedEnvironment, recentCode) ? recentCode : "",
-    );
+    const allowedCode = countryAllowed(session, selectedEnvironment, recentCode)
+      ? recentCode
+      : "";
+    setSecondaryValue(allowedCode);
     setEnvironment(selectedEnvironment);
     setSearchAttempted(true);
+
+    if (onSearch) {
+      const recentPrimary = item[primaryKey] || item.orderNumber || "";
+      if (
+        !recentPrimary.trim() ||
+        (includeBranch && !recentBranch.trim()) ||
+        !allowedCode ||
+        !selectedEnvironment
+      ) {
+        return;
+      }
+
+      await onSearch({
+        [primaryKey]: recentPrimary,
+        ...(includeBranch ? { [branchKey]: recentBranch } : {}),
+        ...(includeDateRange
+          ? { startDate: item.startDate || "", endDate: item.endDate || "" }
+          : {}),
+        [secondaryKey]: recentCode,
+        environment: selectedEnvironment,
+      });
+    }
   }
 
   function handleClearRecentSearches() {
@@ -94,7 +129,7 @@ export default function SearchModulePage({
   }
 
   return (
-    <div className="p-4 md:p-5 max-w-[1400px] mx-auto relative">
+    <div className={embedded ? "relative" : "p-4 md:p-5 max-w-[1400px] mx-auto relative"}>
       <section className="dashboard-search-area">
         <div className="search-decoration search-decoration-left">
           <span className="search-decoration-line line-1" />
@@ -154,6 +189,7 @@ export default function SearchModulePage({
                     onChange={(event) => setBranchValue(event.target.value)}
                     placeholder="Enter branch"
                     autoComplete="off"
+                    required
                   />
                 </div>
               </div>
@@ -230,7 +266,7 @@ export default function SearchModulePage({
             onClear={handleClearRecentSearches}
           />
 
-          {searchAttempted && (
+          {searchAttempted && !onSearch && (
             <p className="mt-3 text-xs text-[#64748B]" role="status">
               {title} search is ready for the future module; no backend lookup is connected yet.
             </p>
@@ -238,7 +274,7 @@ export default function SearchModulePage({
         </div>
       </section>
 
-      {!searchAttempted && <RadiusWatermark />}
+      {!searchAttempted && !onSearch && <RadiusWatermark />}
     </div>
   );
 }
