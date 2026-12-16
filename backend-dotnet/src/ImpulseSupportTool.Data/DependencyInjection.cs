@@ -56,6 +56,11 @@ public static class DependencyInjection
         });
         services.AddSingleton<IAdminAuthenticator, AdminCredentialStore>();
 
+         // Customer data (Oracle ODS, read only)
+        services.AddScoped<ICustomerRepository, CustomerRepository>();
+        services.AddScoped<OdsConnectionFactory>();
+
+
         return services;
     }
 
