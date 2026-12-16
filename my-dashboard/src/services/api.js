@@ -30,6 +30,8 @@ export async function searchOrder(params, signal) {
 
   const {
     poNumber,
+    orderNbr,
+    branchNbr,
     countryCode,
     environment,
     orderNumber,
@@ -39,12 +41,17 @@ export async function searchOrder(params, signal) {
     transactionId,
   } = params || {};
 
-  if (!poNumber || !countryCode || !environment) {
-    // The live backend only supports lookup by PO Number + Country Code
-    // today (see services/orderApi.js). Other search fields in the UI stay
-    // disabled until the backend exposes them — see data/navigation.js.
+  const resolvedPoNumber = poNumber?.trim();
+  const resolvedOrderNbr = orderNbr?.trim() || orderNumber?.trim();
+
+  if (
+    (!resolvedPoNumber && !resolvedOrderNbr) ||
+    (!resolvedPoNumber && !branchNbr?.trim()) ||
+    !countryCode ||
+    !environment
+  ) {
     throw new ApiError(
-      "PO Number and Country Code and Env are required.",
+      "Enter a PO Number, or an SO Number with Branch, and provide Country Code and Environment.",
       "VALIDATION",
     );
   }
@@ -52,7 +59,9 @@ export async function searchOrder(params, signal) {
   try {
     const raw = await getOrderDetails(
       {
-        poNumber,
+        poNumber: resolvedPoNumber,
+        orderNbr: resolvedOrderNbr,
+        branchNbr,
         countryCode,
         environment,
         orderNumber,

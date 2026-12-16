@@ -1,14 +1,24 @@
 import { Clock3, Search } from "lucide-react";
 
 function recentSearchParts(item) {
+  const searchType = item.searchType ||
+    (item.branchNbr || item.branch ? "sales-order" : item.poNumber ? "customer-po" : "");
+  const typeLabel = searchType === "sales-order"
+    ? "Sales Order"
+    : searchType === "customer-po"
+      ? "Customer PO"
+      : "";
   return [
+    typeLabel,
     item.poNumber,
+    item.orderNbr,
     item.orderNumber,
     item.purchaseOrderNumber,
     item.inventoryNumber,
     item.countryCode,
     item.companyCode,
     item.customerNumber,
+    item.branchNbr,
     item.branch,
     item.branchCompanyCode,
     item.environment,

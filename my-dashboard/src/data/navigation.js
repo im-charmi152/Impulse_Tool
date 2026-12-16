@@ -11,8 +11,7 @@ export const NAV_ITEMS = [
     label: "Search Order",
     icon: Search,
     children: [
-      { id: "sales-order", label: "Sales Order" },
-      { id: "customer-po", label: "Customer PO Number" },
+      { id: "customer-po", label: "Order Search" },
       { id: "purchase-order", label: "Purchase Order" },
       { id: "by-customer", label: "By Customer" },
     ],

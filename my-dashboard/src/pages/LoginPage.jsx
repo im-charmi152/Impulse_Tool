@@ -412,7 +412,7 @@ function ProductionRegister({ onBack }) {
   return (
     <Panel
       icon={<UserRound size={16} />}
-      title="Production Register"
+      title="Production Registration"
       subtitle="Submit your email and the countries this production access is for. An admin approves the request. A login that already has production access can request more countries."
     >
       {result?.status === "created" && (

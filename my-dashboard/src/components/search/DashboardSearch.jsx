@@ -6,6 +6,7 @@ import {
   clearRecentSearches,
   getRecentSearches,
   saveRecentSearch,
+  ORDER_RECENT_SEARCH_KEY,
 } from "./recentSearchStorage";
 
 import {
@@ -19,7 +20,8 @@ import {
   Server,
 } from "lucide-react";
 
-const DEFAULT_ENVIRONMENT = " ";
+const SALES_ORDER_RECENT_SEARCH_KEY = "radius_sales_order_recent_searches";
+const DEFAULT_ENVIRONMENT = "Prod";
 
 export const COUNTRY_CODES = [
   "AE",
@@ -729,11 +731,86 @@ export function EnvironmentDropdown({
               width: lockPop.width,
             }}
           >
-            <strong>Production registration</strong>
+            <strong>Production Registration</strong>
             <p>{lockPop.text}</p>
           </div>,
           document.body,
         )}
+    </div>
+  );
+}
+
+
+function OrderSearchTypeDropdown({ value, onChange, id }) {
+  const [open, setOpen] = useState(false);
+  const dropdownRef = useRef(null);
+  const options = [
+    { id: "customer-po", label: "Customer PO" },
+    { id: "sales-order", label: "Sales Order" },
+  ];
+  const selected = options.find((option) => option.id === value);
+
+  useEffect(() => {
+    const handleOutsideClick = (event) => {
+      if (dropdownRef.current && !dropdownRef.current.contains(event.target)) {
+        setOpen(false);
+      }
+    };
+    const handleEscape = (event) => {
+      if (event.key === "Escape") setOpen(false);
+    };
+    document.addEventListener("mousedown", handleOutsideClick);
+    document.addEventListener("keydown", handleEscape);
+    return () => {
+      document.removeEventListener("mousedown", handleOutsideClick);
+      document.removeEventListener("keydown", handleEscape);
+    };
+  }, []);
+
+  return (
+    <div ref={dropdownRef} className="dashboard-country-dropdown">
+      <button
+        type="button"
+        id={id}
+        className={`dashboard-country-trigger ${open ? "is-open" : ""}`}
+        onClick={() => setOpen((current) => !current)}
+        aria-haspopup="listbox"
+        aria-expanded={open}
+        aria-controls={`${id}-options`}
+      >
+        <span className="dashboard-country-trigger-icon">
+          <FileText size={15} />
+        </span>
+        <span className="dashboard-country-name">{selected?.label}</span>
+        <ChevronDown
+          size={15}
+          className={`dashboard-country-chevron ${open ? "is-open" : ""}`}
+        />
+      </button>
+      {open && (
+        <div id={`${id}-options`} className="dashboard-country-menu" role="listbox">
+          <div className="dashboard-country-options">
+            {options.map((option) => (
+              <button
+                key={option.id}
+                type="button"
+                role="option"
+                aria-selected={value === option.id}
+                className={`dashboard-country-option ${value === option.id ? "is-selected" : ""}`}
+                onClick={() => {
+                  onChange(option.id);
+                  setOpen(false);
+                }}
+              >
+                <span className="dashboard-country-option-name">{option.label}</span>
+                {value === option.id && (
+                  <span className="dashboard-country-check"><Check size={11} /></span>
+                )}
+              </button>
+            ))}
+          </div>
+        </div>
+      )}
     </div>
   );
 }
@@ -745,118 +822,132 @@ export function EnvironmentDropdown({
 
 export default function DashboardSearch({
   onSearch,
+  onReset,
   loading = false,
-  resetKey = 0,
 }) {
-  const [poNumber, setPoNumber] =
-    useState("");
-
-  const [countryCode, setCountryCode] =
-    useState("");
-
-  const [environment, setEnvironment] =
-    useState(() => {
-      const session = readSession();
-      if (session?.mode === "guest") return "Dev";
-      if (session?.mode === "production" || session?.mode === "admin") return "Prod";
-      return DEFAULT_ENVIRONMENT;
-    });
-
-  const [recentSearches, setRecentSearches] =
-    useState(() => getRecentSearches());
-
-  useEffect(() => {
-    setPoNumber("");
-    setCountryCode("");
-  }, [resetKey]);
-
-
-  /* =======================================================
-     VALIDATION
-     ======================================================= */
+  const [searchType, setSearchType] = useState("customer-po");
+  const [orderNumber, setOrderNumber] = useState("");
+  const [branchNumber, setBranchNumber] = useState("");
+  const [validationMessage, setValidationMessage] = useState("");
+  const [countryCode, setCountryCode] = useState("");
+  const [environment, setEnvironment] = useState(() => {
+    const session = readSession();
+    return session?.mode === "guest" ? "Dev" : DEFAULT_ENVIRONMENT;
+  });
+  const [recentSearches, setRecentSearches] = useState(() => {
+    const customerPo = getRecentSearches(ORDER_RECENT_SEARCH_KEY).map((item) => ({
+      ...item,
+      searchType: "customer-po",
+    }));
+    const salesOrders = getRecentSearches(SALES_ORDER_RECENT_SEARCH_KEY).map((item) => ({
+      ...item,
+      searchType: "sales-order",
+    }));
+    return [...customerPo, ...salesOrders]
+      .sort((left, right) => (right.timestamp || "").localeCompare(left.timestamp || ""))
+      .slice(0, 8);
+  });
 
   const session = readSession();
   const lockedCodes = environment === "Prod"
     ? COUNTRY_CODES.filter((code) => !countryAllowed(session, environment, code))
     : [];
+  const isSalesOrder = searchType === "sales-order";
+  const canSearch = Boolean(
+    orderNumber.trim() &&
+      (!isSalesOrder || branchNumber.trim()) &&
+      countryCode.trim() &&
+      countryAllowed(session, environment, countryCode) &&
+      environment &&
+      !loading,
+  );
 
-  const canSearch =
-    poNumber.trim().length > 0 &&
-    countryCode.trim().length > 0 &&
-    countryAllowed(session, environment, countryCode) &&
-    !loading;
+  const handleTypeChange = (nextType) => {
+    if (nextType === searchType) return;
+    setSearchType(nextType);
+    setOrderNumber("");
+    setBranchNumber("");
+    setValidationMessage("");
+    onReset?.();
+  };
 
-
-  /* =======================================================
-     SUBMIT SEARCH
-     ======================================================= */
+  const buildSearchData = (number, branch, type, code, env) =>
+    type === "sales-order"
+      ? {
+          orderNumber: number.trim(),
+          branchNbr: branch.trim(),
+          countryCode: code.trim().toUpperCase(),
+          environment: env,
+        }
+      : {
+          poNumber: number.trim(),
+          orderNbr: "",
+          countryCode: code.trim().toUpperCase(),
+          environment: env,
+        };
 
   const handleSubmit = async (event) => {
     event.preventDefault();
-
     if (!canSearch) {
+      setValidationMessage(
+        isSalesOrder
+          ? "Enter a Sales Order Number, Branch Number, Company Code, and Environment."
+          : "Enter a Customer PO Number, Company Code, and Environment.",
+      );
       return;
     }
 
-    const searchData = {
-      poNumber: poNumber.trim(),
-      countryCode:
-        countryCode.trim().toUpperCase(),
-      // Sent to the API as: "environment": "Prod" | "Qa" | "Dev"
-      environment,
-    };
-
-    const updated = saveRecentSearch(searchData);
-
-    setRecentSearches(updated);
-
-    if (onSearch) {
-      await onSearch(searchData);
-    }
+    const searchData = buildSearchData(orderNumber, branchNumber, searchType, countryCode, environment);
+    const storageKey = isSalesOrder ? SALES_ORDER_RECENT_SEARCH_KEY : ORDER_RECENT_SEARCH_KEY;
+    const identityFields = isSalesOrder
+      ? ["orderNumber", "branchNbr", "countryCode", "environment"]
+      : ["poNumber", "orderNbr", "countryCode", "environment"];
+    saveRecentSearch({ ...searchData, searchType }, storageKey, identityFields);
+    const customerPo = getRecentSearches(ORDER_RECENT_SEARCH_KEY).map((item) => ({ ...item, searchType: "customer-po" }));
+    const salesOrders = getRecentSearches(SALES_ORDER_RECENT_SEARCH_KEY).map((item) => ({ ...item, searchType: "sales-order" }));
+    setRecentSearches([...customerPo, ...salesOrders]
+      .sort((left, right) => (right.timestamp || "").localeCompare(left.timestamp || ""))
+      .slice(0, 8));
+    setValidationMessage("");
+    await onSearch?.(searchData);
   };
 
-
-  /* =======================================================
-     RECENT SEARCH
-     ======================================================= */
-
-  const handleRecentSearch = async (
-    item
-  ) => {
-    setPoNumber(item.poNumber);
-
-    const requested =
-      item.environment || DEFAULT_ENVIRONMENT;
-    const currentSession = readSession();
-    const allowed = environmentChoices(currentSession).some(
-      (choice) => choice.id === requested && !choice.disabled,
+  const handleRecentSearch = async (item) => {
+    const type = item.searchType || (item.poNumber ? "customer-po" : "sales-order");
+    const number = type === "sales-order"
+      ? item.orderNumber || item.orderNbr || ""
+      : item.poNumber || "";
+    const branch = item.branchNbr || item.branch || "";
+    const requestedEnvironment = item.environment || DEFAULT_ENVIRONMENT;
+    const availableEnvironment = environmentChoices(session).some(
+      (choice) => choice.id === requestedEnvironment && !choice.disabled,
     );
-    const itemEnvironment = allowed ? requested : environment;
+    const selectedEnvironment = availableEnvironment ? requestedEnvironment : environment;
+    const code = item.countryCode || item.companyCode || "";
 
-    setEnvironment(itemEnvironment);
+    setSearchType(type);
+    setOrderNumber(number);
+    setBranchNumber(type === "sales-order" ? branch : "");
+    setEnvironment(selectedEnvironment);
+    setValidationMessage("");
 
-    if (!countryAllowed(currentSession, itemEnvironment, item.countryCode)) {
+    if (!number.trim() || (type === "sales-order" && !branch.trim()) ||
+        !countryAllowed(session, selectedEnvironment, code)) {
       setCountryCode("");
       return;
     }
 
-    setCountryCode(item.countryCode);
-
-    if (onSearch) {
-      await onSearch({
-        poNumber: item.poNumber,
-        countryCode: item.countryCode,
-        environment: itemEnvironment,
-      });
+    setCountryCode(code);
+    const recentSearchData = buildSearchData(number, branch, type, code, selectedEnvironment);
+    if (type === "customer-po" && item.orderNbr) {
+      recentSearchData.orderNbr = item.orderNbr;
     }
-  };
-
-  const handleClearPoNumber = () => {
-    setPoNumber("");
+    await onSearch?.(recentSearchData);
   };
 
   const handleClearRecentSearches = () => {
-    clearRecentSearches();
+    clearRecentSearches(ORDER_RECENT_SEARCH_KEY);
+    clearRecentSearches(SALES_ORDER_RECENT_SEARCH_KEY);
     setRecentSearches([]);
   };
 
@@ -910,10 +1001,10 @@ export default function DashboardSearch({
 
           <div>
 
-            <h2>Customer PO Search</h2>
+            <h2>Order Search</h2>
 
             <p>
-              Search by Customer PO Number, Company Code and Environment
+              Search by Customer PO or Sales Order with Company Code and Environment
             </p>
 
           </div>
@@ -927,51 +1018,73 @@ export default function DashboardSearch({
 
         <form
           onSubmit={handleSubmit}
-          className="dashboard-search-form"
+          className={`dashboard-search-form dashboard-search-form-order-search ${isSalesOrder ? "dashboard-search-form-sales-order" : ""}`}
         >
 
-          {/* =================================================
-              CUSTOMER PO
-              ================================================= */}
+          <div className="dashboard-search-field">
+            <label htmlFor="dashboard-order-search-type">Search Type</label>
+            <OrderSearchTypeDropdown
+              id="dashboard-order-search-type"
+              value={searchType}
+              onChange={handleTypeChange}
+            />
+          </div>
 
           <div className="dashboard-search-field">
-
-            <label>
-              Customer PO Number
+            <label htmlFor="dashboard-order-number">
+              {isSalesOrder ? "Sales Order Number" : "Customer PO Number"}
             </label>
-
             <div className="dashboard-input">
-
               <FileText size={15} />
-
               <input
+                id="dashboard-order-number"
                 type="text"
-                value={poNumber}
-                onChange={(event) =>
-                  setPoNumber(
-                    event.target.value
-                  )
-                }
-                placeholder="Enter Customer PO Number"
+                value={orderNumber}
+                onChange={(event) => {
+                  setOrderNumber(event.target.value);
+                  setValidationMessage("");
+                }}
+                placeholder={isSalesOrder ? "Enter Sales Order Number" : "Enter Customer PO Number"}
                 maxLength={24}
                 autoComplete="off"
+                required
               />
-
-              {poNumber && (
+              {orderNumber && (
                 <button
                   type="button"
                   className="dashboard-input-clear"
-                  onClick={handleClearPoNumber}
-                  aria-label="Clear PO number"
+                  onClick={() => {
+                    setOrderNumber("");
+                    setValidationMessage("");
+                  }}
+                  aria-label="Clear order number"
                 >
                   <X size={12} />
                 </button>
               )}
-
             </div>
-
           </div>
 
+          {isSalesOrder && (
+            <div className="dashboard-search-field">
+              <label htmlFor="dashboard-branch-number">Branch Number</label>
+              <div className="dashboard-input">
+                <FileText size={15} />
+                <input
+                  id="dashboard-branch-number"
+                  type="text"
+                  value={branchNumber}
+                  onChange={(event) => {
+                    setBranchNumber(event.target.value);
+                    setValidationMessage("");
+                  }}
+                  placeholder="Enter Branch"
+                  autoComplete="off"
+                  required
+                />
+              </div>
+            </div>
+          )}
 
           {/* =================================================
               COUNTRY
@@ -985,7 +1098,10 @@ export default function DashboardSearch({
 
             <CountryDropdown
               value={countryCode}
-              onChange={setCountryCode}
+              onChange={(next) => {
+                setCountryCode(next);
+                setValidationMessage("");
+              }}
               options={COUNTRY_CODES}
               lockedCodes={lockedCodes}
             />
@@ -1007,6 +1123,7 @@ export default function DashboardSearch({
               value={environment}
               onChange={(next) => {
                 setEnvironment(next);
+                setValidationMessage("");
                 if (!countryAllowed(readSession(), next, countryCode)) {
                   setCountryCode("");
                 }
@@ -1021,23 +1138,26 @@ export default function DashboardSearch({
               SEARCH BUTTON
               ================================================= */}
 
-          <button
-            type="submit"
-            disabled={!canSearch}
-            className="dashboard-search-button"
-            aria-label={loading ? "Searching orders" : "Search order"}
-            title={loading ? "Searching orders" : "Search order"}
-          >
-
-            {loading ? (
-              <span className="search-spinner" />
-            ) : (
-              <Search size={15} />
-            )}
-
-          </button>
+          <div className="dashboard-search-field dashboard-search-submit-field">
+            <span className="dashboard-search-field-spacer" aria-hidden="true" />
+            <button
+              type="submit"
+              disabled={!canSearch}
+              className="dashboard-search-button"
+              aria-label={loading ? "Searching orders" : "Search order"}
+              title={loading ? "Searching orders" : "Search order"}
+            >
+              {loading ? <span className="search-spinner" /> : <Search size={15} />}
+            </button>
+          </div>
 
         </form>
+
+        {validationMessage && (
+          <p className="dashboard-search-validation" role="alert">
+            {validationMessage}
+          </p>
+        )}
 
 
         {/* =================================================
