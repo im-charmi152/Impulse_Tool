@@ -26,6 +26,8 @@ public static class DependencyInjection
         // Order data (Oracle ODS, read only)
         services.AddScoped<IOrderRepository, OrderRepository>();
         services.AddScoped<OdsConnectionFactory>();
+        services.AddScoped<ITbxTableRepository, TbxTableRepository>();
+        services.Configure<TbxOptions>(configuration.GetSection("Tbx"));
 
         // RADIUS analytics
         services.Configure<AnalyticsOptions>(configuration.GetSection("Analytics"));

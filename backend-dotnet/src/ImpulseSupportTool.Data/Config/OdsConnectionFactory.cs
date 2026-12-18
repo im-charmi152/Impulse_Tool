@@ -70,5 +70,29 @@ namespace ImpulseSupportTool.Data.Config
 
             return connectionBuilder.ConnectionString;
         }
+
+        /// <summary>
+        /// Builds the connection string for the environment and opens a connection.
+        /// Callers own the connection and should dispose it. The Oracle driver pools
+        /// connections that share a connection string, so opening one is cheap.
+        /// </summary>
+        public async Task<OracleConnection> OpenConnectionAsync(
+            string environment,
+            CancellationToken cancellationToken = default)
+        {
+            var connectionString = GetOdsConnectionString(environment);
+            var connection = new OracleConnection(connectionString);
+
+            try
+            {
+                await connection.OpenAsync(cancellationToken);
+                return connection;
+            }
+            catch
+            {
+                await connection.DisposeAsync();
+                throw;
+            }
+        }
     }
 }
