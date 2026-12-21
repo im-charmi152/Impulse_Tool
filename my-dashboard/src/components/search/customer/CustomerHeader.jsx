@@ -1,12 +1,10 @@
-// Customer summary card: name, status, identifiers, and four key figures.
-import { BadgeCheck, Building2 } from "lucide-react";
+// Customer summary card: name, identifiers, environment, and the two key
+// figures that are not shown in any tab. Every value is labelled with its
+// table column name only. Every other column appears only in its tab.
+import { Building2 } from "lucide-react";
 import { formatValue } from "./utils/formatValue";
 
-const ACTIVE_STATUS_CODES = ["A", "ACTIVE"];
-
-export default function CustomerHeader({ customer }) {
-  const isActive = ACTIVE_STATUS_CODES.includes(String(customer.STATUS_CUST).trim().toUpperCase());
-
+export default function CustomerHeader({ customer, environment, onCustomerNumberClick }) {
   return (
     <section className="cd-header">
       <div className="cd-identity">
@@ -15,34 +13,41 @@ export default function CustomerHeader({ customer }) {
         </div>
         <div>
           <div className="cd-name-row">
-            <h3>{customer.NAME}</h3>
-            <span className={`cd-chip ${isActive ? "cd-chip-good" : "cd-chip-muted"}`}>
-              <BadgeCheck size={13} /> {customer.STATUS_CUST}
-            </span>
+            <h3>{formatValue(customer.NAME)}</h3>
           </div>
           <p className="cd-meta">
-            Customer #{customer.CUST_NBR} <span>|</span> Branch {customer.BR_NBR}{" "}
-            <span>|</span> Company: {customer.COMPANY} <span>|</span> {customer.ENVIRONMENT}
+            CUST_NBR{" "}
+            {onCustomerNumberClick ? (
+              <button
+                type="button"
+                onClick={onCustomerNumberClick}
+                className="cd-link"
+                title="Open customer details"
+              >
+                {formatValue(customer.CUST_NBR)}
+              </button>
+            ) : (
+              formatValue(customer.CUST_NBR)
+            )}{" "}
+            <span>|</span> BR_NBR{" "}
+            {formatValue(customer.BR_NBR)} <span>|</span> COMPANY {formatValue(customer.COMPANY)}{" "}
+            <span>|</span> {environment}
           </p>
         </div>
       </div>
 
       <div className="cd-kpis">
         <div className="cd-kpi">
-          <span>Customer Type</span>
-          <strong>{customer.CUST_TYPE}</strong>
+          <span>CUST_TYPE</span>
+          <strong>{formatValue(customer.CUST_TYPE)}</strong>
         </div>
         <div className="cd-kpi">
-          <span>Credit Rating</span>
-          <strong>{customer.DB_RATING}</strong>
+          <span>STATUS_CUST</span>
+          <strong>{formatValue(customer.STATUS_CUST)}</strong>
         </div>
-        <div className="cd-kpi">
-          <span>Open Orders</span>
-          <strong>{customer.OPEN_ORDERS}</strong>
-        </div>
-        <div className="cd-kpi">
-          <span>YTD Payments</span>
-          <strong>{formatValue(customer.YTD_PAY_AMOUNT, "money")}</strong>
+         <div className="cd-kpi">
+          <span>DATE_LAST_CHANGE</span>
+          <strong>{formatValue(customer.DATE_LAST_CHANGE)}</strong>
         </div>
       </div>
     </section>

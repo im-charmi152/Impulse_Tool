@@ -1,98 +1,187 @@
-// Customer Details view: shown after a customer search.
-// Composes the header, tab bar, toolbar, and the active tab's content.
-import { useMemo, useState } from "react";
+// Customer Details summary: shown after a customer search.
+// Shows one card of basic fields. Selecting the card opens the full
+// customer view in a new tab (see pages/CustomerDetailsPage.jsx).
+import { useEffect, useState } from "react";
+import {
+  ArrowUpDown,
+  Briefcase,
+  Building2,
+  CalendarClock,
+  CreditCard,
+  Flag,
+  GitBranch,
+  Globe,
+  Hash,
+  ShoppingCart,
+  UserCircle,
+  Users,
+} from "lucide-react";
 import CustomerHeader from "./CustomerHeader";
 import CustomerTabBar from "./CustomerTabBar";
-import CustomerToolbar from "./CustomerToolbar";
-import TabContent from "./tabs/TabContent";
-import { getDummyCustomer } from "./data/dummyCustomer";
-import { CUSTOMER_FIELD_GROUPS } from "./data/fieldConfig";
+import SectionCard from "./visuals/SectionCard";
+import { getCustomerDetails } from "../../../services/customerApi";
+import { toCustomerRecord } from "./data/responseKeys";
 import { formatValue } from "./utils/formatValue";
+import { openCustomerDetailsTab } from "../../../utils/detailsNavigation";
 import "./styles/customer-details.css";
 import "./styles/customer-tabs.css";
 import "./styles/customer-visuals.css";
 
-export default function CustomerDetails({ searchParams }) {
-  // Dummy data for now; replace getDummyCustomer() with the API response later.
-  const customer = useMemo(() => getDummyCustomer(searchParams), [searchParams]);
-  const [activeTab, setActiveTab] = useState("general");
-  const [filter, setFilter] = useState("");
-  const [copied, setCopied] = useState(false);
+// The single tab on the search screen. Kept here, not in data/customerTabs.js,
+// so it does not appear on the full customer details page.
+const SEARCH_TABS = [
+  { id: "custmain", label: "Customer Maintenance", icon: "info" },
+];
 
-  const needle = filter.trim().toLowerCase();
-  const visibleGroups = useMemo(
-    () =>
-      (CUSTOMER_FIELD_GROUPS[activeTab] || [])
-        .map((group) => ({
-          ...group,
-          fields: group.fields.filter(
-            (field) =>
-              !needle ||
-              field.label.toLowerCase().includes(needle) ||
-              field.key.toLowerCase().includes(needle),
-          ),
-        }))
-        .filter((group) => group.fields.length > 0),
-    [activeTab, needle],
+// Basic fields shown on the summary card. Labels are the DB column names.
+const SUMMARY_FIELDS = [
+  { key: "MSTR_CUST_NBR", icon: Hash },
+  { key: "MSTR_BR_NBR", icon: Building2 },
+  { key: "PARENT_BR_NBR", icon: GitBranch },
+  { key: "PARENT_CUST_NBR", icon: Users },
+  { key: "CONFIG_PRICING", icon: Briefcase },
+  { key: "HI_CR_AMT", icon: Flag },
+  { key: "SORT_CODE", icon: ArrowUpDown },
+  { key: "CR_LIMIT", icon: CreditCard },
+  { key: "OPEN_ORDERS", icon: ShoppingCart },
+  { key: "DB_DATE", icon: CalendarClock },
+  { key: "DB_NBR", icon: Globe },
+  { key: "DB_RATING", icon: UserCircle },
+];
+
+function SummaryTile({ field, value, onOpen }) {
+  const Icon = field.icon;
+  return (
+    <div
+      role="button"
+      tabIndex={0}
+      onClick={onOpen}
+      onKeyDown={(event) => {
+        if (event.key === "Enter" || event.key === " ") {
+          event.preventDefault();
+          onOpen();
+        }
+      }}
+      className="group flex items-start gap-3 p-3 rounded-xl bg-white border border-[#DBEAFE] hover:border-[#93C5FD] hover:shadow-sm transition-all cursor-pointer"
+    >
+      <div className="w-8 h-8 rounded-lg bg-[#EFF6FF] flex items-center justify-center flex-shrink-0">
+        <Icon size={14} className="text-[#0F6CBD]" />
+      </div>
+
+      <div className="flex-1 min-w-0">
+        <p className="text-[9px] uppercase tracking-wider text-[#64748B] mb-1">
+          {field.key}
+        </p>
+        <p className="text-xs text-black truncate">{formatValue(value)}</p>
+      </div>
+    </div>
   );
+}
 
-  function handleSelectTab(tabId) {
-    setActiveTab(tabId);
-    setFilter("");
+export default function CustomerDetails({ searchParams }) {
+  // customer is a record keyed by DB column name (see toCustomerRecord).
+  const [customer, setCustomer] = useState(null);
+  const [loadState, setLoadState] = useState({
+    status: "loading",
+    message: "",
+  });
+  // Clicking the customer number opens the full customer view in a new tab.
+  const openFullView = () =>
+    openCustomerDetailsTab(customer, searchParams.environment, "general");
+
+  useEffect(() => {
+    const controller = new AbortController();
+    setCustomer(null);
+    setLoadState({ status: "loading", message: "" });
+
+    getCustomerDetails(
+      {
+        countryCode: searchParams.companyCode,
+        customerBranchNbr: searchParams.branch,
+        customerNumber: searchParams.customerNumber,
+        environment: searchParams.environment,
+      },
+      controller.signal,
+    )
+      .then((data) => {
+        setCustomer(toCustomerRecord(data));
+        setLoadState({ status: "ready", message: "" });
+      })
+      .catch((error) => {
+        if (controller.signal.aborted) return;
+        if (error.response?.status === 404) {
+          setLoadState({ status: "notFound", message: "" });
+        } else {
+          setLoadState({
+            status: "error",
+            message: error.message || "Request failed",
+          });
+        }
+      });
+
+    return () => controller.abort();
+  }, [searchParams]);
+
+  if (loadState.status === "loading") {
+    return (
+      <div className="cd-root">
+        <p className="cd-empty">Loading customer…</p>
+      </div>
+    );
   }
 
-  function handleExport() {
-    const rows = [["Group", "Label", "Key", "Value"]];
-    visibleGroups.forEach((group) =>
-      group.fields.forEach((field) =>
-        rows.push([group.title, field.label, field.key, formatValue(customer[field.key], field.format)]),
-      ),
+  if (loadState.status === "notFound") {
+    return (
+      <div className="cd-root">
+        <p className="cd-empty">
+          Customer {searchParams.customerNumber} was not found in branch{" "}
+          {searchParams.branch}.
+        </p>
+      </div>
     );
-    const csv = rows
-      .map((row) => row.map((cell) => `"${String(cell).replace(/"/g, '""')}"`).join(","))
-      .join("\n");
-    const url = URL.createObjectURL(new Blob([csv], { type: "text/csv" }));
-    const link = document.createElement("a");
-    link.href = url;
-    link.download = `customer-${customer.CUST_NBR}-${activeTab}.csv`;
-    link.click();
-    URL.revokeObjectURL(url);
   }
 
-  async function handleCopy() {
-    const lines = visibleGroups.flatMap((group) =>
-      group.fields.map((field) => `${field.label}: ${formatValue(customer[field.key], field.format)}`),
+  if (loadState.status === "error") {
+    return (
+      <div className="cd-root">
+        <p className="cd-empty">Could not load customer: {loadState.message}</p>
+      </div>
     );
-    try {
-      await navigator.clipboard.writeText(lines.join("\n"));
-      setCopied(true);
-      setTimeout(() => setCopied(false), 1500);
-    } catch {
-      setCopied(false);
-    }
   }
 
   return (
     <div className="cd-root">
-      <CustomerHeader customer={customer} />
+      <CustomerHeader
+        customer={customer}
+        environment={searchParams.environment}
+        onCustomerNumberClick={openFullView}
+      />
 
-      <CustomerTabBar activeTab={activeTab} onSelect={handleSelectTab} onExport={handleExport} />
+      <CustomerTabBar
+        activeTab="custmain"
+        tabs={SEARCH_TABS}
+        onSelect={() => {}}
+      />
 
-      <section className="cd-body">
-        <CustomerToolbar
-          filter={filter}
-          onFilterChange={setFilter}
-          onCopy={handleCopy}
-          copied={copied}
-          showTruckLegend={activeTab === "shipping"}
-        />
-
-        {visibleGroups.length === 0 ? (
-          <p className="cd-empty">No fields match "{filter}".</p>
-        ) : (
-          <TabContent tab={activeTab} groups={visibleGroups} customer={customer} />
-        )}
-      </section>
+      <SectionCard
+        title="Customer Details"
+        fields={SUMMARY_FIELDS}
+        customer={customer}
+        body={
+          <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 gap-3">
+            {SUMMARY_FIELDS.map((field) => (
+              <SummaryTile
+                key={field.key}
+                field={field}
+                value={customer[field.key]}
+                onOpen={() =>
+                  openCustomerDetailsTab(customer, searchParams.environment)
+                }
+              />
+            ))}
+          </div>
+        }
+      />
     </div>
   );
 }

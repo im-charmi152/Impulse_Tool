@@ -8,20 +8,9 @@ export default function TruckShipping({ groups, customer }) {
   const slots = groups.flatMap((group) => group.fields.map((field) => ({ field })));
   const rows = Math.max(2, Math.ceil(slots.length / TRUCK_COLUMNS));
   const totalBays = rows * TRUCK_COLUMNS;
-  const activeFlags = slots.filter(
-    ({ field }) => field.format === "yesno" && customer[field.key],
-  ).length;
 
   return (
     <div className="cv-truck-wrap">
-      <div className="cv-truck-summary">
-        <span className="cv-summary-pill">{slots.length} fields</span>
-        <span className="cv-summary-pill cv-summary-green">{activeFlags} flags on</span>
-        <span className="cv-summary-pill cv-summary-amber">
-          {slots.length - activeFlags} not active
-        </span>
-      </div>
-
       <div className="cv-truck">
         <div className="cv-wheels" aria-hidden="true">
           <span className="cv-wheel cv-wheel-1" />

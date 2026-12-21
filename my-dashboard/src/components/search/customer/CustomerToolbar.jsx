@@ -1,26 +1,18 @@
-// Filter box, Copy All button, and (on the Shipping tab) the truck color legend.
-import { Copy, Search } from "lucide-react";
-import TruckLegend from "./visuals/truck/TruckLegend";
+// Toolbar above the fields: Copy All and Export for the current tab.
+import { Copy, Download } from "lucide-react";
 
-export default function CustomerToolbar({ filter, onFilterChange, onCopy, copied, showTruckLegend }) {
+export default function CustomerToolbar({ onCopy, onExport, copied }) {
   return (
     <div className="cd-toolbar">
-      <div className="cd-filter">
-        <Search size={14} />
-        <input
-          type="text"
-          value={filter}
-          onChange={(event) => onFilterChange(event.target.value)}
-          placeholder="Filter fields in this section"
-          aria-label="Filter fields"
-        />
-      </div>
       <div className="cd-actions">
-        <button type="button" className="cd-copy" onClick={onCopy}>
+        {/* <button type="button" className="cd-copy" onClick={onCopy}>
           <Copy size={14} />
           {copied ? "Copied" : "Copy All"}
+        </button> */}
+        <button type="button" className="cd-copy" onClick={onExport}>
+          <Download size={14} />
+          Export
         </button>
-        {showTruckLegend && <TruckLegend />}
       </div>
     </div>
   );

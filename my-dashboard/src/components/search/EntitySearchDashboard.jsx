@@ -54,8 +54,12 @@ export default function EntitySearchDashboard({ entity }) {
   );
   const [searchAttempted, setSearchAttempted] = useState(false);
   const [submittedSearch, setSubmittedSearch] = useState(null);
+  // Branch is required for customer search; the other entities don't use it.
   const canSearch = Boolean(
-    primaryValue.trim() && secondaryValue.trim() && environment,
+    primaryValue.trim() &&
+      (!includeBranch || branchValue.trim()) &&
+      secondaryValue.trim() &&
+      environment,
   );
 
   function handleSubmit(event) {
@@ -172,6 +176,7 @@ export default function EntitySearchDashboard({ entity }) {
                     onChange={(event) => setBranchValue(event.target.value)}
                     placeholder="Enter branch"
                     autoComplete="off"
+                    required
                   />
                 </div>
               </div>

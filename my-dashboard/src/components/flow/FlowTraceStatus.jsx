@@ -3,14 +3,16 @@ import { Activity } from "lucide-react";
 import SectionCard from "../common/SectionCard";
 
 const STATUS_CHANGE_COLUMN_ORDER = [
-  "coCd",
   "ordrBrNbr",
   "ordrNbr",
   "distNbr",
   "shipNbr",
   "ordrDt",
+  "updtRsnTxt",
   "stusChgTypCd",
   "stusChgTs",
+  "lstChgProgNam",
+  "lstChgOperId",
   "ordrLineNbr",
   "custBrNbr",
   "custNbr",
@@ -21,15 +23,11 @@ const STATUS_CHANGE_COLUMN_ORDER = [
   "aggregateId",
   "prmsChgDt",
   "familyCd",
-  "lstChgProgNam",
-  "lstChgOperId",
-  "updtRsnTxt",
   "evntRsnCd",
   "flrDnlQty",
 ];
 
 const STATUS_CHANGE_LABELS = {
-  coCd: "CO_CD",
   ordrBrNbr: "ORDR_BR_NBR",
   ordrNbr: "ORDR_NBR",
   distNbr: "DIST_NBR",
@@ -65,7 +63,9 @@ function toHeaderLabel(key) {
 function FlowTraceStatus({ flowTrace }) {
   const rows = useMemo(() => {
     if (Array.isArray(flowTrace)) {
-      return flowTrace.filter((row) => row && typeof row === "object" && !Array.isArray(row));
+      return flowTrace.filter(
+        (row) => row && typeof row === "object" && !Array.isArray(row),
+      );
     }
 
     if (flowTrace && typeof flowTrace === "object") {
@@ -84,7 +84,9 @@ function FlowTraceStatus({ flowTrace }) {
       Object.keys(row).forEach((key) => discoveredKeys.add(key));
     });
 
-    const ordered = STATUS_CHANGE_COLUMN_ORDER.filter((key) => discoveredKeys.has(key));
+    const ordered = STATUS_CHANGE_COLUMN_ORDER.filter((key) =>
+      discoveredKeys.has(key),
+    );
     const extras = [...discoveredKeys]
       .filter((key) => !STATUS_CHANGE_COLUMN_ORDER.includes(key))
       .sort();
@@ -95,7 +97,9 @@ function FlowTraceStatus({ flowTrace }) {
   return (
     <SectionCard icon={Activity} title="Cycle Status">
       {rows.length === 0 ? (
-        <div className="text-xs text-[#6B7280]">No OR_ORDER_STUS_CHGS data available.</div>
+        <div className="text-xs text-[#6B7280]">
+          No OR_ORDER_STUS_CHGS data available.
+        </div>
       ) : (
         <div className="overflow-auto max-h-[460px] rounded-xl border border-[#D6E4F7]">
           <table className="w-full min-w-max text-xs">
@@ -113,10 +117,16 @@ function FlowTraceStatus({ flowTrace }) {
             </thead>
             <tbody>
               {rows.map((row, rowIndex) => (
-                <tr key={rowIndex} className="border-b border-[#D6E4F7] last:border-0 hover:bg-[#EFF6FF]">
+                <tr
+                  key={rowIndex}
+                  className="border-b border-[#D6E4F7] last:border-0 hover:bg-[#EFF6FF]"
+                >
                   {columns.map((column) => {
                     const rawValue = row[column];
-                    const value = rawValue == null || rawValue === "" ? "—" : String(rawValue);
+                    const value =
+                      rawValue == null || rawValue === ""
+                        ? "—"
+                        : String(rawValue);
                     return (
                       <td
                         key={`${rowIndex}-${column}`}

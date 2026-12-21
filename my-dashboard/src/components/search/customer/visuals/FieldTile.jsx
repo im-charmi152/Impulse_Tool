@@ -1,15 +1,16 @@
-// One field shown as a tile: label, DB column name, and the value styled by type.
+// One field shown as a tile: the DB column name and the value styled by type.
 import { Calendar } from "lucide-react";
-import { formatValue, hasValue } from "../utils/formatValue";
+import { EMPTY_DISPLAY, formatValue, hasValue, isFlagOn } from "../utils/formatValue";
 
 // Shows a value in the style that fits its type.
 function ValueBadge({ format, value }) {
-  if (!hasValue(value)) return <span className="cv-empty-value">—</span>;
+  if (!hasValue(value)) return <span>{EMPTY_DISPLAY}</span>;
   if (format === "yesno") {
+    // The stored code (Y / N) is shown as it is; only the colour depends on it.
     return (
-      <span className={`cv-pill ${value ? "cv-pill-on" : "cv-pill-off"}`}>
+      <span className={`cv-pill ${isFlagOn(value) ? "cv-pill-on" : "cv-pill-off"}`}>
         <span className="cv-pill-dot" />
-        {value ? "Yes" : "No"}
+        {formatValue(value, "yesno")}
       </span>
     );
   }
@@ -31,8 +32,7 @@ export default function FieldTile({ field, value }) {
   return (
     <div className="cv-tile">
       <div className="cv-tile-head">
-        <span className="cv-tile-label">{field.label}</span>
-        <code className="cv-tile-key">{field.key}</code>
+        <span className="cv-tile-column">{field.key}</span>
       </div>
       <ValueBadge format={field.format} value={value} />
     </div>

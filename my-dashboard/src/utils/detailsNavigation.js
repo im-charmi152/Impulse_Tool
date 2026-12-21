@@ -91,6 +91,19 @@ export function openOrderHeaderDetailsTab(record) {
   );
 }
 
+export function openCustomerDetailsTab(customer, environment, tabId = "general") {
+  openInNewTab(
+    "/customer-details",
+    {
+      custNbr: customer?.CUST_NBR ?? "",
+      brNbr: customer?.BR_NBR ?? "",
+      company: customer?.COMPANY ?? "",
+    },
+    "customer",
+    { customer, environment, tabId },
+  );
+}
+
 export function openPoSwitchDetailsTab(record) {
   openInNewTab(
     "/po-switch-details",
