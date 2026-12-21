@@ -5,7 +5,8 @@
 export const CUSTOMER_TABS = [
   { id: "general", label: "General Information", icon: "info" },
   { id: "credit", label: "Credit & Financial", icon: "wallet" },
-  { id: "pricing", label: "Order & Pricing Configuration", icon: "tag" },
+  { id: "order", label: "Order Configuration", icon: "clipboard" },
+  { id: "pricing", label: "Pricing Configuration", icon: "tag" },
   { id: "edi", label: "EDI & Integration", icon: "link" },
   { id: "sales", label: "Business & Sales", icon: "chart" },
   { id: "address", label: "Address", icon: "map" },

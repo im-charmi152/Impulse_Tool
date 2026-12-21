@@ -4,6 +4,7 @@ import LineItemDetailsPage from "./pages/LineItemDetailsPage";
 import PartnerSetupDetailsPage from "./pages/PartnerSetupDetailsPage";
 import PoSwitchDetailsPage from "./pages/PoSwitchDetailsPage";
 import OrderHeaderDetailsPage from "./pages/OrderHeaderDetailsPage";
+import CustomerDetailsPage from "./pages/CustomerDetailsPage";
 import LoginPage from "./pages/LoginPage";
 
 function parseHashLocation() {
@@ -42,6 +43,10 @@ export default function RootRouter() {
 
   if (location.path === "/order-header-details") {
     return <OrderHeaderDetailsPage searchParams={location.searchParams} />;
+  }
+
+  if (location.path === "/customer-details") {
+    return <CustomerDetailsPage searchParams={location.searchParams} />;
   }
 
   if (location.path === "/" || location.path === "/login") {
