@@ -37,13 +37,13 @@
 .cdt-tab {
   display: inline-flex;
   align-items: center;
-  gap: 6px;
+  gap: 8px;
   flex-shrink: 0;
-  padding: 12px 10px 10px;
+  padding: 12px 20px;
   border: none;
   border-bottom: 2px solid transparent;
   background: transparent;
-  font-size: 12.5px;
+  font-size: 12px;
   font-weight: 500;
   color: #64748b;
   white-space: nowrap;
@@ -55,20 +55,44 @@
   color: #0f172a;
 }
 
-.cdt-tab:focus-visible,
-.cdt-export:focus-visible {
+.cdt-tab:focus-visible {
   outline: 2px solid #60a5fa;
   outline-offset: -2px;
 }
 
+/* Same active state as the Order Details tabs: blue text and underline, no fill. */
 .cdt-tab-active {
   color: #0f6cbd;
-  background: #eff6ff;
   border-bottom-color: #0f6cbd;
 }
 
 .cdt-tab-active:hover {
   color: #0f6cbd;
+}
+
+/* Small arrow on the right edge: more tabs are hidden and can be scrolled into view. */
+.cdt-more {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  width: 22px;
+  height: 22px;
+  padding: 0;
+  border: 1px solid #e2e8f0;
+  border-radius: 999px;
+  background: #ffffff;
+  color: #0f6cbd;
+  cursor: pointer;
+}
+
+.cdt-more:hover {
+  background: #eff6ff;
+}
+
+.cdt-more:focus-visible {
+  outline: 2px solid #60a5fa;
+  outline-offset: 2px;
 }
 
 .cdt-count {
@@ -87,33 +111,13 @@
   color: #0f6cbd;
 }
 
-.cdt-export {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  flex-shrink: 0;
-  white-space: nowrap;
-  padding: 8px 12px;
-  border: none;
-  border-radius: 8px;
-  background: transparent;
-  color: #0f6cbd;
-  font-size: 12.5px;
-  font-weight: 500;
-  cursor: pointer;
-}
-
-.cdt-export:hover {
-  background: #eff6ff;
-}
-
 @media (max-width: 600px) {
   .cdt-bar {
     padding: 0 6px;
   }
 
   .cdt-tab {
-    padding: 10px 6px 8px;
+    padding: 12px 14px;
     font-size: 12px;
   }
 }

@@ -16,7 +16,7 @@ const LABEL_OVERRIDES = {
   PARENT_CUST_NBR: "Parent Customer",
   CONFIG_PRICING: "Config Pricing",
   CUST_TYPE: "Customer Type",
-  DB_RATING: "Credit Rating",
+  DB_RATING: "DB Rating",
   CR_LIMIT: "Credit Limit",
   OPEN_ORDERS: "Open Orders",
   YTD_PAY_AMOUNT: "YTD Payments",

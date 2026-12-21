@@ -1,32 +1,52 @@
-// Tab bar for the customer sections, with the Export button on the right.
-import { Download, Info, Link2, MapPin, Tag, Truck, TrendingUp, Wallet } from "lucide-react";
+// Tab bar for the customer sections.
+import { useEffect, useRef, useState } from "react";
+import { ChevronRight, ClipboardList, Info, Link2, MapPin, Tag, Truck, TrendingUp, Wallet } from "lucide-react";
 import { CUSTOMER_TABS } from "./data/customerTabs";
-import { CUSTOMER_FIELD_GROUPS } from "./data/fieldConfig";
 
 // Icon for each tab's `icon` key in data/customerTabs.js.
 const TAB_ICONS = {
   info: Info,
   wallet: Wallet,
   tag: Tag,
+  clipboard: ClipboardList,
   link: Link2,
   chart: TrendingUp,
   map: MapPin,
   truck: Truck,
 };
 
-// Number of columns in a tab, shown as the badge on the tab.
-function countFields(tabId) {
-  return (CUSTOMER_FIELD_GROUPS[tabId] || []).reduce(
-    (sum, group) => sum + group.fields.length,
-    0,
-  );
-}
+export default function CustomerTabBar({ activeTab, onSelect, tabs = CUSTOMER_TABS }) {
+  const tabsRef = useRef(null);
+  const [hasMore, setHasMore] = useState(false);
 
-export default function CustomerTabBar({ activeTab, onSelect, onExport }) {
+  // Show the small arrow only while there are tabs hidden past the right edge.
+  useEffect(() => {
+    const el = tabsRef.current;
+    if (!el) return undefined;
+    const update = () =>
+      setHasMore(el.scrollWidth - el.clientWidth - el.scrollLeft > 2);
+    update();
+    el.addEventListener("scroll", update, { passive: true });
+    window.addEventListener("resize", update);
+    return () => {
+      el.removeEventListener("scroll", update);
+      window.removeEventListener("resize", update);
+    };
+  }, []);
+
+  const scrollMore = () => {
+    tabsRef.current?.scrollBy({ left: 160, behavior: "smooth" });
+  };
+
   return (
     <div className="cdt-bar">
-      <div className="cdt-tabs" role="tablist" aria-label="Customer detail categories">
-        {CUSTOMER_TABS.map((tab) => {
+      <div
+        ref={tabsRef}
+        className="cdt-tabs"
+        role="tablist"
+        aria-label="Customer detail categories"
+      >
+        {tabs.map((tab) => {
           const Icon = TAB_ICONS[tab.icon];
           const selected = tab.id === activeTab;
           return (
@@ -40,15 +60,20 @@ export default function CustomerTabBar({ activeTab, onSelect, onExport }) {
             >
               <Icon size={14} />
               {tab.label}
-              <span className="cdt-count">{countFields(tab.id)}</span>
             </button>
           );
         })}
       </div>
-      <button type="button" className="cdt-export" onClick={onExport}>
-        <Download size={14} />
-        Export
-      </button>
+      {hasMore && (
+        <button
+          type="button"
+          className="cdt-more"
+          aria-label="Scroll to more tabs"
+          onClick={scrollMore}
+        >
+          <ChevronRight size={14} />
+        </button>
+      )}
     </div>
   );
 }

@@ -120,9 +120,11 @@
   min-width: 0;
 }
 
-.cv-tile-label {
+.cv-tile-column {
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
   font-size: 11px;
-  color: #64748b;
+  font-weight: 700;
+  color: #334155;
   overflow-wrap: anywhere;
 }
 
@@ -140,16 +142,16 @@
   display: block;
   font-size: 13px;
   font-weight: 700;
-  color: #172554;
+  color: #000000;
   overflow-wrap: anywhere;
 }
 
-.cv-money {
-  color: #047857;
-}
-
-.cv-percent {
-  color: #7c3aed;
+/* Field values are always black, whatever their type. */
+.cv-money,
+.cv-percent,
+.cv-number,
+.cv-text {
+  color: #000000;
 }
 
 .cv-date {
@@ -158,12 +160,7 @@
   gap: 5px;
   font-size: 12.5px;
   font-weight: 600;
-  color: #334155;
-}
-
-.cv-empty-value {
-  color: #cbd5e1;
-  font-size: 13px;
+  color: #000000;
 }
 
 .cv-pill {
@@ -184,7 +181,7 @@
 
 .cv-pill-on {
   background: #dcfce7;
-  color: #15803d;
+  color: #000000;
 }
 
 .cv-pill-on .cv-pill-dot {
@@ -193,7 +190,7 @@
 
 .cv-pill-off {
   background: #f1f5f9;
-  color: #64748b;
+  color: #000000;
 }
 
 .cv-pill-off .cv-pill-dot {
@@ -377,16 +374,6 @@
   font-weight: 700;
 }
 
-.cv-summary-green {
-  background: #dcfce7;
-  color: #15803d;
-}
-
-.cv-summary-amber {
-  background: #fef3c7;
-  color: #b45309;
-}
-
 .cv-truck {
   position: relative;
   display: flex;
@@ -430,7 +417,7 @@
   min-height: 84px;
   padding: 9px 10px;
   border-radius: 12px;
-  border: 1.5px solid transparent;
+  border: 1.5px solid #e2e8f0;
   display: flex;
   flex-direction: column;
   gap: 4px;
@@ -460,19 +447,22 @@
   width: 9px;
   height: 9px;
   border-radius: 50%;
-  background: #94a3b8;
+  background: #cbd5e1;
 }
 
 .cv-slot-value {
   font-size: 13px;
   font-weight: 800;
-  color: #172554;
+  color: #000000;
   overflow-wrap: anywhere;
 }
 
-.cv-slot-label {
+.cv-slot-column {
+  margin-top: auto;
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
   font-size: 11px;
-  color: #475569;
+  font-weight: 700;
+  color: #334155;
   overflow-wrap: anywhere;
 }
 
@@ -490,46 +480,11 @@
   overflow-wrap: anywhere;
 }
 
-/* Loaded (Yes flag): green, like the reference */
-.cv-slot-loaded {
-  background: #ecfdf5;
-  border-color: #86efac;
-}
-.cv-slot-loaded .cv-slot-dot {
-  background: #16a34a;
-  box-shadow: 0 0 0 3px #bbf7d0;
-}
-.cv-slot-loaded .cv-slot-value {
-  color: #15803d;
-}
-
-/* Empty (No flag): amber */
-.cv-slot-empty {
-  background: #fffbeb;
-  border-color: #fcd34d;
-}
-.cv-slot-empty .cv-slot-dot {
-  background: #f59e0b;
-  box-shadow: 0 0 0 3px #fde68a;
-}
-.cv-slot-empty .cv-slot-value {
-  color: #b45309;
-}
-
-/* Filled value: blue */
-.cv-slot-filled {
-  border-color: #bfdbfe;
-}
-.cv-slot-filled .cv-slot-dot {
-  background: #3b82f6;
-  box-shadow: 0 0 0 3px #dbeafe;
-}
-
-/* Open bay: dashed */
+/* Open bay (no field assigned): dashed white bay */
 .cv-slot-open {
   align-items: center;
   justify-content: center;
-  background: transparent;
+  background: #ffffff;
   border: 1.5px dashed #cbd5e1;
   color: #94a3b8;
   text-align: center;
@@ -575,34 +530,6 @@
 .cv-wheel-2 { left: 178px; }
 .cv-wheel-3 { right: 150px; }
 .cv-wheel-4 { right: 46px; }
-
-.cv-legend {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 14px;
-  margin-left: auto;
-  font-size: 11.5px;
-  color: #64748b;
-}
-
-.cv-legend span {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-}
-
-.cv-legend i {
-  width: 11px;
-  height: 11px;
-  border-radius: 4px;
-  display: inline-block;
-}
-
-.cv-legend-loaded { background: #bbf7d0; border: 1px solid #16a34a; }
-.cv-legend-empty { background: #fde68a; border: 1px solid #f59e0b; }
-.cv-legend-filled { background: #dbeafe; border: 1px solid #3b82f6; }
-.cv-legend-open { background: #ffffff; border: 1px dashed #94a3b8; }
 
 /* ---------- Responsive ---------- */
 
