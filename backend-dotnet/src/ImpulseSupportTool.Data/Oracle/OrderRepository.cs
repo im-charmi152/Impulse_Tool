@@ -158,49 +158,33 @@ namespace ImpulseSupportTool.Data.Oracle
             //   OR ORDR_NBR = :orderNumber
 
             //Logic for branch number & order number to be used for fetching
-
             // Add Customer PO filter only if user entered value
-                    //if (!string.IsNullOrWhiteSpace(request.PoNumber))
-                    //{
-                        //headerQuery += " AND CUST_ORDR_NBR = :poNumber";
-                    //}
+                    if (!string.IsNullOrWhiteSpace(request.PoNumber))
+                    {
+                        headerQuery += " AND CUST_ORDR_NBR = :poNumber";
+                    }
             // Add Branch & Order Number filter only if user entered value
-                    //if (!string.IsNullOrWhiteSpace(request.BranchNbr)
-                    //&& (!string.IsNullOrWhiteSpace(request.OrderNbr)))
-                    //{
-                        //headerQuery += " AND BRANCH_NBR = :BranchNbr AND ORDR_NBR = :OrderNbr";
-                    //}
+                    if (!string.IsNullOrWhiteSpace(request.BranchNbr)
+                    && (!string.IsNullOrWhiteSpace(request.OrderNbr)))
+                    {
+                        headerQuery += " AND BRANCH_NBR = :BranchNbr AND ORDR_NBR = :OrderNbr";
+                    }
             //For all 3 combination Customer PO, Branch & Order Number filter
-                    //if (!string.IsNullOrWhiteSpace(request.PoNumber)
-                    //&& (!string.IsNullOrWhiteSpace(request.BranchNbr)
-                    //&& (!string.IsNullOrWhiteSpace(request.OrderNbr))))
-                    //{
-                        //headerQuery += " AND CUST_ORDR_NBR = :poNumber AND BRANCH_NBR = :BranchNbr AND ORDR_NBR = :OrderNbr";
-                    //}
-                    
-            //Filter for order by order date descending
-            //headerQuery += " ORDER BY ORDR_DT DESC NULLS LAST";
-            //headerQuery += " ORDER BY ORDR_DT DESC NULLS LAST FETCH FIRST 1 ROWS ONLY";
-                
-             // Build one filter, used by both the outer query and the MAX subquery
-            string searchFilter = "";
-            if (!string.IsNullOrWhiteSpace(request.PoNumber))
-            {
-                searchFilter = " AND CUST_ORDR_NBR = :poNumber";
-            }
-            else if (!string.IsNullOrWhiteSpace(request.BranchNbr)
-                  && !string.IsNullOrWhiteSpace(request.OrderNbr))
-            {
-                searchFilter = " AND BRANCH_NBR = :BranchNbr AND ORDR_NBR = :OrderNbr";
-            }
+                    if (!string.IsNullOrWhiteSpace(request.PoNumber)
+                    && (!string.IsNullOrWhiteSpace(request.BranchNbr)
+                    && (!string.IsNullOrWhiteSpace(request.OrderNbr))))
+                    {
+                        headerQuery += " AND CUST_ORDR_NBR = :poNumber AND BRANCH_NBR = :BranchNbr AND ORDR_NBR = :OrderNbr";
+                    }
 
-            headerQuery += searchFilter;
+            // 12-MONTH FILTER: PO/Order Number searches, limited to the last 12 months (revert by removing this block)
+                    if (!string.IsNullOrWhiteSpace(request.PoNumber) || !string.IsNullOrWhiteSpace(request.OrderNbr))
+                    {
+                        headerQuery += " AND ORDR_DT >= :fromDate";
+                    }
 
-            // Keep only the newest order that matches the same filter
-            headerQuery += " AND ORDR_DT = (SELECT MAX(ORDR_DT) FROM ODS.ODS_ORDER" +
-                           " WHERE COMPANY_CD = :companyCode" + searchFilter + ")";
-
-            headerQuery += " ORDER BY ORDR_DT DESC NULLS LAST FETCH FIRST 1 ROWS ONLY";
+            // Newest matching order first (restored sort, revert by removing this line)
+                        headerQuery += " ORDER BY ORDR_DT DESC NULLS LAST FETCH FIRST 1 ROWS ONLY";      
 
             await using OracleCommand cmd =
             new OracleCommand(headerQuery, conn);
@@ -224,6 +208,12 @@ namespace ImpulseSupportTool.Data.Oracle
             
             //cmd.Parameters.Add("orderNumber", OracleDbType.Varchar2).Value = request.OrderNumber.Trim();
             cmd.Parameters.Add("companyCode", OracleDbType.Varchar2).Value = request.CountryCode.Trim();
+
+             // 12-MONTH FILTER: value for :fromDate (revert with the block above)
+            if (!string.IsNullOrWhiteSpace(request.PoNumber) || !string.IsNullOrWhiteSpace(request.OrderNbr))
+            {
+                cmd.Parameters.Add("fromDate", OracleDbType.Date).Value = DateTime.Today.AddMonths(-12);
+            }
 
             Console.WriteLine(
                 ">>> EXECUTING ODS HEADER QUERY...");
@@ -374,6 +364,13 @@ namespace ImpulseSupportTool.Data.Oracle
                     ">>> NO ODS HEADER ROW FOUND");
             }
 
+            // NOT FOUND GUARD: stop here when no header row, so the child queries don't use a null response.
+            // The controller returns 404 "Order not found" for null. (Revert by removing this block.)
+            if (response == null)
+            {
+                Console.WriteLine(">>> NO HEADER ROW - skipping child queries");
+                return null;
+            }
 
             if (response != null)
             {
@@ -752,10 +749,11 @@ namespace ImpulseSupportTool.Data.Oracle
                     });
 
                     Console.WriteLine($">>> LINE COUNT: {response.LineItems.Count}");
-                    foreach (var li in response.LineItems)
-                    {
-                        Console.WriteLine($">>> LINE: DIST={li.DistNbr} SHIP={li.ShipNbr} LINE={li.LineNbr} ORDR_DT={li.OrdrDt}");
-                    }
+                    //For testing purpose only
+                    //foreach (var li in response.LineItems)
+                    //{
+                        //Console.WriteLine($">>> LINE: DIST={li.DistNbr} SHIP={li.ShipNbr} LINE={li.LineNbr} ORDR_DT={li.OrdrDt}");
+                    //}
                 }
 
                 Console.WriteLine($">>> ODS LINE ITEMS FOUND: {response.LineItems.Count}");
@@ -809,8 +807,8 @@ namespace ImpulseSupportTool.Data.Oracle
                 statusQuery += " AND STUS_CHG_TS >= :statusFrom AND STUS_CHG_TS < :statusTo";
             }
 
-            //order by reason text to maintain records from order entry then below
-            statusQuery += " ORDER BY UPDT_RSN_TXT ASC";
+            //order by DIST, SHIP, Status chg ts to maintain records from order entry then below
+            statusQuery += " ORDER BY DIST_NBR, SHIP_NBR, STUS_CHG_TS";
 
             try
             {
@@ -883,8 +881,8 @@ namespace ImpulseSupportTool.Data.Oracle
                         OdsIsrtTs = statusReader["ODS_ISRT_TS"]?.ToString()?.Trim(),
                         OdsUpdTs = statusReader["ODS_UPD_TS"]?.ToString()?.Trim()
                     });
-                        //printing values to check
-                        Console.WriteLine($">>> UPDT_RSN_TXT: '{statusReader["UPDT_RSN_TXT"]?.ToString()?.Trim()}'");
+                        //printing values to check for testing purpose
+                        //Console.WriteLine($">>> UPDT_RSN_TXT: '{statusReader["UPDT_RSN_TXT"]?.ToString()?.Trim()}'");
                 }
               
             }
