@@ -18,10 +18,11 @@ import RadiusWatermark from "./components/common/RadiusWatermark";
 
 import DashboardSearch from "./components/search/DashboardSearch";
 import CustomerSearchPage from "./pages/CustomerSearchPage";
-import VendorSearchPage from "./pages/VendorSearchPage";
-import PurchaseOrderSearchPage from "./pages/PurchaseOrderSearchPage";
-import ByCustomerSearchPage from "./pages/ByCustomerSearchPage";
-import InventoryPage from "./pages/InventoryPage";
+// import VendorSearchPage from "./pages/VendorSearchPage";
+// import PurchaseOrderSearchPage from "./pages/PurchaseOrderSearchPage";
+// import ByCustomerSearchPage from "./pages/ByCustomerSearchPage";
+// import InventoryPage from "./pages/InventoryPage";
+import ModulePlaceholderPage from "./components/common/ModulePlaceholderPage";
 import TbxSetupsPage from "./pages/TbxSetupsPage";
 import "./components/search/DashboardSearch.css";
 
@@ -451,13 +452,17 @@ export default function Dashboard() {
         {activePage === "customer" ? (
           <CustomerSearchPage />
         ) : activePage === "vendor" ? (
-          <VendorSearchPage />
+          // <VendorSearchPage />
+          <ModulePlaceholderPage title="Vendor" description="Vendor search module" />
         ) : activePage === "purchase-order" ? (
-          <PurchaseOrderSearchPage />
+          // <PurchaseOrderSearchPage />
+          <ModulePlaceholderPage title="Purchase Order" description="Purchase order search module" />
         ) : activePage === "by-customer" ? (
-          <ByCustomerSearchPage />
+          // <ByCustomerSearchPage />
+          <ModulePlaceholderPage title="By Customer" description="By customer search module" />
         ) : activePage === "inventory" ? (
-          <InventoryPage />
+          // <InventoryPage />
+          <ModulePlaceholderPage title="Inventory" description="Inventory module" />
         ) : activePage === "tbx" ? (
           <TbxSetupsPage />
         ) : activePage === "analytics" ? (
