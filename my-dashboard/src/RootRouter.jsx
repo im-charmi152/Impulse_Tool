@@ -6,6 +6,7 @@ import PoSwitchDetailsPage from "./pages/PoSwitchDetailsPage";
 import OrderHeaderDetailsPage from "./pages/OrderHeaderDetailsPage";
 import CustomerDetailsPage from "./pages/CustomerDetailsPage";
 import LoginPage from "./pages/LoginPage";
+import TbxTableDetailsPage from "./pages/TbxTableDetailsPage";
 
 function parseHashLocation() {
   const rawHash = window.location.hash || "#/";
@@ -47,6 +48,10 @@ export default function RootRouter() {
 
   if (location.path === "/customer-details") {
     return <CustomerDetailsPage searchParams={location.searchParams} />;
+  }
+
+  if (location.path === "/tbx-table-details") {
+    return <TbxTableDetailsPage searchParams={location.searchParams} />;
   }
 
   if (location.path === "/" || location.path === "/login") {
